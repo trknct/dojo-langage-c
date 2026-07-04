@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<!--
+  Dojo Langage C — Outil de révision interactif
+  Copyright (c) 2026 Tarek Nechat — Licence MIT
+  Fourni "EN L'ÉTAT", sans aucune garantie. Outil à but éducatif.
+  L'auteur n'est pas responsable de l'usage qui en est fait.
+-->
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dojo Langage C — Révision 🥊</title>
+<style>
+:root{
+  --txt:#eef2fb; --muted:#94a1c4; --line:rgba(120,140,200,.18);
+  --panel:rgba(26,33,55,.72); --glass:rgba(40,50,82,.42);
+  --blue:#4d8dff; --green:#2ad17e; --orange:#ffae3a; --purple:#b07cff; --red:#ff5c6c; --cyan:#46d6ff; --gold:#ffd34d;
+  --code:#070b16;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:'Segoe UI',system-ui,sans-serif;color:var(--txt);min-height:100vh;
+  background:
+    radial-gradient(900px 520px at 12% -8%, rgba(77,141,255,.17), transparent 60%),
+    radial-gradient(820px 540px at 106% 6%, rgba(176,124,255,.15), transparent 55%),
+    radial-gradient(760px 620px at 50% 122%, rgba(42,209,126,.11), transparent 60%),
+    linear-gradient(160deg,#0a0e1a,#0c1120 60%,#0a0f1d);
+  background-attachment:fixed}
+body.light{--txt:#1a2238;--muted:#5b678a;--line:rgba(60,80,140,.2);
+  --panel:rgba(255,255,255,.82);--glass:rgba(235,240,250,.7);--code:#0e1424;
+  background:radial-gradient(900px 520px at 12% -8%,rgba(77,141,255,.12),transparent 60%),linear-gradient(160deg,#eef2fb,#e3e9f7)}
+header{padding:24px 18px 16px;text-align:center}
+header h1{margin:0;font-size:1.85rem;font-weight:800;letter-spacing:.3px;
+  background:linear-gradient(90deg,#7ab0ff,#b07cff,#46d6ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+header p{margin:8px 0 0;color:var(--muted);font-size:.92rem}
+.hud{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px;align-items:center}
+.chip{background:var(--glass);border:1px solid var(--line);border-radius:30px;padding:7px 14px;font-size:.82rem;display:flex;align-items:center;gap:7px;backdrop-filter:blur(8px)}
+.chip b{color:inherit;font-weight:800}
+.flame{filter:drop-shadow(0 0 6px rgba(255,174,58,.6))}
+.tbtn{cursor:pointer;background:var(--glass);border:1px solid var(--line);border-radius:30px;padding:7px 13px;font-size:.82rem;color:var(--txt)}
+.wrap{max-width:920px;margin:0 auto;padding:6px 18px 70px}
+.cats{display:flex;flex-wrap:wrap;gap:9px;justify-content:center;margin:14px 0 16px}
+.cat{padding:9px 15px;border-radius:30px;border:1px solid var(--line);background:var(--glass);color:var(--txt);
+  cursor:pointer;font-size:.85rem;transition:.18s;backdrop-filter:blur(6px);user-select:none}
+.cat:hover{transform:translateY(-2px);border-color:rgba(120,160,255,.5)}
+.cat.active{background:linear-gradient(90deg,var(--blue),var(--purple));border-color:transparent;color:#fff;font-weight:700;box-shadow:0 6px 18px rgba(77,141,255,.35)}
+.cat.fiche.active{background:linear-gradient(90deg,var(--orange),var(--gold));color:#26190a}
+.cat.exam.active{background:linear-gradient(90deg,var(--red),#ff8a52);color:#fff}
+.cat.review.active{background:linear-gradient(90deg,var(--cyan),var(--blue));color:#04212e}
+.bar{height:9px;background:rgba(255,255,255,.06);border-radius:10px;overflow:hidden;margin:6px 0 5px}
+.bar>div{height:100%;width:0;background:linear-gradient(90deg,var(--green),var(--cyan),var(--blue));transition:.4s;border-radius:10px}
+.stat{display:flex;justify-content:space-between;color:var(--muted);font-size:.8rem;margin-bottom:16px}
+#timer.warn{color:var(--red);font-weight:800}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:24px;margin-bottom:16px;
+  backdrop-filter:blur(14px);box-shadow:0 18px 50px rgba(0,0,0,.4);animation:pop .35s cubic-bezier(.2,.8,.3,1)}
+@keyframes pop{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
+.tag{display:inline-block;font-size:.68rem;text-transform:uppercase;letter-spacing:1px;padding:4px 12px;border-radius:20px;margin-bottom:14px;font-weight:800}
+.tag.base{background:rgba(150,170,210,.18);color:#c3d0ea}
+.tag.cours{background:rgba(77,141,255,.16);color:#8fb6ff}
+.tag.recur{background:rgba(176,124,255,.16);color:#cbacff}
+.tag.comp{background:rgba(42,209,126,.16);color:#69e3a6}
+.tag.point{background:rgba(255,174,58,.16);color:#ffc873}
+.tag.malloc{background:rgba(255,92,108,.16);color:#ff96a0}
+.tag.fich{background:rgba(70,214,255,.16);color:#8fe3ff}
+.tag.struct{background:rgba(255,211,77,.18);color:#ffe082}
+.tag.tab{background:rgba(120,230,180,.16);color:#8ff0c4}
+.tag.debug{background:rgba(255,120,90,.16);color:#ffb09a}
+.tag.partiel{background:linear-gradient(90deg,rgba(255,211,77,.25),rgba(255,140,90,.2));color:#ffd96b}
+.q{font-size:1.06rem;line-height:1.55;margin:0 0 14px;white-space:pre-wrap}
+pre{background:var(--code);border:1px solid var(--line);border-radius:12px;padding:14px 16px;overflow:auto;
+  font-family:'Consolas','Courier New',monospace;font-size:.88rem;color:#bcd4ff;margin:12px 0;line-height:1.5}
+.c-kw{color:#ff9ed8}.c-typ{color:#62d0ff}.c-fn{color:#ffd56b}.c-str{color:#7ee5a4}.c-com{color:#6c7aa0;font-style:italic}.c-cst{color:#ff8a72}.c-num{color:#c0a6ff}
+.bk{display:inline-block;width:80px;background:rgba(255,174,58,.14);border:1px solid var(--orange);border-radius:5px;color:#ffe082;font-family:Consolas,monospace;font-size:.86rem;padding:1px 6px;outline:none;text-align:center}
+.bk:focus{border-color:var(--gold);box-shadow:0 0 0 2px rgba(255,211,77,.25)}
+.bk.bk-ok{background:rgba(42,209,126,.2);border-color:var(--green);color:#9ff0c4}
+.bk.bk-no{background:rgba(255,92,108,.18);border-color:var(--red);color:#ffb3ba}
+pre.trous{white-space:pre-wrap}
+.opts{display:flex;flex-direction:column;gap:10px}
+.opt{padding:13px 16px;border:1px solid var(--line);border-radius:12px;background:var(--glass);cursor:pointer;transition:.14s;font-size:.94rem;display:flex;gap:11px;align-items:center}
+.opt:before{content:attr(data-k);flex:0 0 26px;height:26px;border-radius:7px;background:rgba(255,255,255,.07);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.8rem;color:var(--muted)}
+.opt:hover:not(.disabled){border-color:var(--blue);transform:translateX(3px)}
+.opt.correct{background:rgba(42,209,126,.2);border-color:var(--green)}
+.opt.correct:before{background:var(--green);color:#05210f}
+.opt.wrong{background:rgba(255,92,108,.16);border-color:var(--red)}
+.opt.wrong:before{background:var(--red);color:#2a0508}
+.opt.disabled{cursor:default}
+input.fill,textarea.code{width:100%;background:var(--code);border:1px solid var(--line);color:#cfe0ff;border-radius:12px;padding:13px 15px;font-family:'Consolas',monospace;font-size:.92rem;outline:none;transition:.15s}
+input.fill:focus,textarea.code:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(77,141,255,.18)}
+textarea.code{min-height:170px;resize:vertical;line-height:1.5}
+.btn{margin-top:14px;padding:11px 20px;border:none;border-radius:12px;background:linear-gradient(90deg,var(--blue),#5a7dff);color:#fff;font-weight:700;cursor:pointer;font-size:.92rem;transition:.15s}
+.btn:hover{filter:brightness(1.12);transform:translateY(-1px)}
+.btn.ghost{background:var(--glass);border:1px solid var(--line);color:var(--txt)}
+.btn.hint{background:linear-gradient(90deg,var(--orange),var(--gold));color:#241704;margin-left:8px}
+.feedback{margin-top:16px;padding:15px 17px;border-radius:13px;font-size:.93rem;line-height:1.55;display:none;white-space:pre-wrap;animation:pop .25s}
+.feedback.ok{background:rgba(42,209,126,.13);border:1px solid var(--green)}
+.feedback.no{background:rgba(255,92,108,.12);border:1px solid var(--red)}
+.feedback.info{background:rgba(77,141,255,.12);border:1px solid var(--blue)}
+.hintbox{margin-top:12px;padding:11px 14px;border-radius:11px;background:rgba(255,174,58,.12);border:1px solid var(--orange);font-size:.9rem;display:none;animation:pop .2s}
+.skelbox{margin-top:12px;border-radius:11px;background:rgba(70,214,255,.08);border:1px solid var(--cyan);padding:8px 12px;font-size:.88rem;display:none;animation:pop .2s}
+.skelbox b{color:inherit}
+.src{font-size:.66rem;color:var(--muted);margin-left:8px;opacity:.75;font-style:italic;letter-spacing:.3px}
+.btn.skel{background:var(--glass);border:1px solid var(--cyan);color:var(--txt);margin-left:8px}
+.analysis{margin-top:12px;border-top:1px dashed var(--line);padding-top:12px}
+.crit{display:flex;gap:9px;align-items:flex-start;padding:5px 0;font-size:.9rem}
+.crit .ic{flex:0 0 20px;font-weight:800}
+.crit.ok .ic{color:var(--green)} .crit.ko .ic{color:var(--red)}
+.crit.ko{color:#ffb3ba}
+.lint{margin-top:10px;padding:10px 12px;border-radius:10px;background:rgba(255,174,58,.12);border:1px solid var(--orange);font-size:.86rem}
+.detbox{margin-top:12px;padding:13px 15px;border-radius:11px;background:rgba(120,140,210,.1);border:1px solid var(--line);border-left:4px solid var(--cyan);font-size:.9rem;line-height:1.6;white-space:pre-wrap}
+.detbox b{color:inherit}
+.detbox .step{display:block;padding:2px 0 2px 4px;border-left:2px solid rgba(120,140,210,.3);margin:3px 0 3px 6px;padding-left:10px}
+.nav{display:flex;justify-content:space-between;gap:10px;margin-top:8px}
+.done{text-align:center;padding:46px 20px}
+.done h2{font-size:2.3rem;margin:0 0 8px;background:linear-gradient(90deg,#7ab0ff,#b07cff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.small{color:var(--muted);font-size:.8rem}
+.fiche{background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--blue);border-radius:16px;padding:20px 22px;margin-bottom:14px;backdrop-filter:blur(12px);animation:pop .3s}
+.fiche h3{margin:0 0 10px;font-size:1.15rem}
+.fiche ul{margin:8px 0 0;padding-left:20px;line-height:1.6}
+.fiche li{margin:4px 0}.fiche b{color:inherit;font-weight:800}
+.fiche code,.q code,.feedback code{font-family:Consolas,monospace;background:rgba(255,255,255,.09);padding:1px 6px;border-radius:5px;color:#cfe0ff}
+canvas#cf{position:fixed;inset:0;pointer-events:none;z-index:99}
+.toast{position:fixed;top:18px;left:50%;transform:translateX(-50%) translateY(-80px);background:linear-gradient(90deg,var(--green),var(--cyan));
+  color:#04210f;font-weight:800;padding:10px 22px;border-radius:30px;box-shadow:0 10px 30px rgba(0,0,0,.4);transition:.4s;z-index:100;opacity:0}
+.toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+</style>
+</head>
+<body>
+<canvas id="cf"></canvas>
+<div class="toast" id="toast"></div>
+<header>
+  <h1>🥊 Dojo Langage C — Révision</h1>
+  <p>C · récursivité · pointeurs · malloc · fichiers · structures — entraîne-toi et progresse</p>
+  <div class="hud">
+    <div class="chip">🎯 <span id="hScore"><b>0</b> / 0</span></div>
+    <div class="chip">❌ <b id="hErr">0</b></div>
+    <div class="chip flame">🔥 <b id="hStreak">0</b></div>
+    <div class="chip">⭐ XP <b id="hXp">0</b></div>
+    <div class="chip">🏅 <b id="hRank">Bleu</b></div>
+    <div class="tbtn" id="theme" title="Thème clair/sombre">🌙</div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="cats" id="cats"></div>
+  <div class="bar"><div id="prog"></div></div>
+  <div class="stat"><span id="counter">—</span><span id="acc">Précision : —</span></div>
+  <div id="zone"></div>
+</div>
+
+<script>
+/* ===================== FICHES ===================== */
+const FICHES=[
+{t:"🎯 MÉTHODE DE RÉVISION (lis-moi en premier)",c:"#ff5c6c",h:`<ul>
+<li><b>Comment utiliser ce Dojo</b> :</li>
+<li>1️⃣ Lis les fiches (10-15 min) — surtout <b>🪜 Écrire une fonction</b>.</li>
+<li>2️⃣ Fais un <b>⏱️ Examen blanc</b> → note ta note /20 de départ (le thermomètre).</li>
+<li>3️⃣ Va dans <b>📊 Stats</b> → repère tes catégories faibles (barres basses).</li>
+<li>4️⃣ Bosse <b>🔁 Mes erreurs</b> jusqu'à ce que la liste se vide.</li>
+<li>5️⃣ Refais un examen blanc → la note doit monter. Répète.</li>
+<li>6️⃣ Pour le code : utilise le <b>🪜 squelette</b> pour t'aider à démarrer.</li>
+<li><b>⚡ Les 5 réflexes qui rapportent le plus</b> :</li>
+<li>• <code>s=0;s=s+</code> → somme · <code>r=1;r=r*</code> → produit (repère ça en 2 sec)</li>
+<li>• Récursion : trouve le <b>cas d'arrêt</b>, déplie, remonte.</li>
+<li>• Pointeurs : <code>&</code> = adresse · <code>*</code> = valeur.</li>
+<li>• <code>==</code> compare, <code>=</code> affecte (relis tes if !).</li>
+<li>• Indices d'un tableau : <b>0 à N-1</b> (jamais t[N]).</li>
+<li><b>🎁 Jamais de copie blanche en code</b> : pose au moins la structure (fonction, boucle, return).</li></ul>`},
+{t:"📘 Bases du C",c:"#4d8dff",h:`<ul>
+<li><b>Types</b> : <code>int</code> entier · <code>float</code>/<code>double</code> décimaux · <code>char</code> 1 caractère.</li>
+<li><b>printf</b> : <code>%d</code> entier · <code>%f</code> float · <code>%c</code> char · <code>%s</code> chaîne.</li>
+<li><b>scanf</b> : <code>scanf("%d",&x)</code> → le <b>&</b> est obligatoire.</li>
+<li><b>/</b> division · <b>%</b> reste (modulo) · <b>++ --</b> incrément.</li>
+<li><b>== compare</b> / <b>= affecte</b> (piège dans les if !).</li>
+<li><b>while</b> teste avant ; <b>do-while</b> exécute ≥1 fois.</li></ul>`},
+{t:"🪜 ÉCRIRE une fonction (LA méthode)",c:"#2ad17e",h:`<ul>
+<li>Tu galères à écrire du code ? Suis ce <b>moule</b>, toujours le même, dans l'ordre :</li>
+<li><b>① La signature</b> : <code>type nom(paramètres)</code> → ex <code>int maximum(int t[], int n)</code>. (le type = ce que ça RENVOIE)</li>
+<li><b>② Les variables</b> : un <b>accumulateur</b> si tu cumules → <code>int s=0;</code> (somme) ou <code>int p=1;</code> (produit) ou <code>int max=t[0];</code></li>
+<li><b>③ La boucle</b> : pour parcourir → <code>for(int i=0;i&lt;n;i++){ ... }</code></li>
+<li><b>④ Le traitement</b> : à l'intérieur, UNE action → <code>s=s+t[i];</code> ou <code>if(t[i]&gt;max) max=t[i];</code></li>
+<li><b>⑤ Le return</b> : renvoie le résultat → <code>return s;</code></li>
+<li>👉 <b>Ne pense pas "tout le code d'un coup"</b>. Écris ① puis ② puis ③... brique par brique. C'est ça le secret : personne n'écrit une fonction d'un seul jet.</li>
+<li>Récursif ? Le moule change : <b>① if(cas simple) return valeur;</b> <b>② else return ...f(n-1);</b></li>
+<li>💡 Dans les exos code du Dojo, clique <b>"🪜 Voir le squelette"</b> : il te donne la structure vide à remplir.</li></ul>`},
+{t:"🔁 Récursivité",c:"#b07cff",h:`<ul>
+<li>Fonction qui <b>s'appelle elle-même</b>. 2 morceaux obligatoires :</li>
+<li><b>① cas d'arrêt</b> (ne se rappelle pas) · <b>② cas récursif</b> (sur plus petit).</li>
+<li>Lire f(3) : on <b>déplie</b> puis on <b>remonte</b>.</li>
+<li><code>return n*f(n-1)</code> → produit · <code>return n+f(n-1)</code> → somme.</li>
+<li>Sans cas d'arrêt → boucle infinie (plantage).</li></ul>`},
+{t:"📍 Pointeurs",c:"#ffae3a",h:`<ul>
+<li>Pointeur = <b>adresse mémoire</b>. <code>int *p;</code></li>
+<li><b>&a</b> = adresse de a · <b>*p</b> = valeur pointée.</li>
+<li><code>int a=5; int *p=&a;</code> → <code>*p</code> vaut 5.</li>
+<li>Tableau = pointeur sur le 1er élément : <code>tab==&tab[0]</code>.</li>
+<li><b>Passage par adresse</b> : <code>void f(int *x){*x=10;}</code> appelé <code>f(&a)</code> → modifie a.</li></ul>`},
+{t:"💾 malloc",c:"#ff5c6c",h:`<ul>
+<li><code>malloc(taille)</code> réserve de la mémoire à l'exécution.</li>
+<li>Renvoie un <b>pointeur</b> (void*), <b>NULL</b> si échec.</li>
+<li>10 int : <code>int *t=malloc(10*sizeof(int));</code></li>
+<li>Toujours libérer : <code>free(t);</code></li></ul>`},
+{t:"📂 Fichiers",c:"#46d6ff",h:`<ul>
+<li><code>FILE *f=fopen("x.txt","r");</code> (NULL si échec).</li>
+<li>Modes : <b>r</b> lecture · <b>w</b> écriture · <b>a</b> ajout.</li>
+<li><b>fgetc(f)</b> lit 1 char (EOF à la fin) · <b>feof(f)</b> teste la fin.</li>
+<li>Écrire : <code>fputc(c,f)</code> · <code>fprintf(f,"%d",x)</code>.</li>
+<li>Toujours : <code>fclose(f);</code></li></ul>`},
+{t:"🏗️ Structures",c:"#ffd34d",h:`<ul>
+<li><code>struct Point{int x;int y;};</code></li>
+<li>Variable → le <b>point</b> : <code>p.x</code></li>
+<li>Pointeur → la <b>flèche</b> : <code>ptr->x</code></li>
+<li><code>typedef struct{...} Point;</code> → puis <code>Point p;</code></li></ul>`},
+{t:"🧩 Tableaux & chaînes",c:"#2ad17e",h:`<ul>
+<li><code>int tab[5];</code> · indices de <b>0 à N-1</b>.</li>
+<li>Parcourir : <code>for(int i=0;i&lt;N;i++)</code>.</li>
+<li>2D : <code>int m[3][4];</code> → <code>m[i][j]</code> (double boucle).</li>
+<li>Chaîne = tableau de char fini par <b>'\\0'</b> : <code>char s[]="salut";</code></li></ul>`},
+{t:"⚡ Réflexes en salle",c:"#ff96a0",h:`<ul>
+<li>Repère <b>somme</b> (s=s+) ou <b>produit</b> (r=r*).</li>
+<li><b>Décompose</b> chaque question (méthode Lego).</li>
+<li>Toujours poser <b>quelque chose</b> → points partiels.</li>
+<li>Relis <b>;</b> , <b>== vs =</b> , accolades.</li></ul>`},
+];
+
+/* ===================== BANQUE ===================== */
+const Q=[
+/* BASES */
+{cat:"base",type:"mcq",q:"Format printf pour un entier ?",opts:["%d","%f","%c","%s"],a:0,exp:"%d=entier.",hint:"d comme décimal."},
+{cat:"base",type:"mcq",code:'scanf("%d", x);',q:"L'erreur ?",opts:["Manque & : scanf(\"%d\",&x)","%d faux","scanf n'existe pas","Il faut printf"],a:0,exp:"scanf a besoin de l'ADRESSE &x.",hint:"scanf écrit DANS x."},
+{cat:"base",type:"mcq",q:"17 % 5 vaut ? (modulo)",opts:["2","3","3.4","5"],a:0,exp:"reste de 17/5 = 2.",hint:"% = reste.",
+ d:"L'opérateur <code>%</code> (modulo) donne le RESTE de la division entière, pas le quotient.\n<span class='step'>17 ÷ 5 = 3 (quotient) avec un reste</span><span class='step'>3 × 5 = 15 ; 17 − 15 = 2</span>Donc 17 % 5 = <b>2</b>.\nUsage fréquent : <code>n%2==0</code> teste si n est pair."},
+{cat:"base",type:"mcq",q:"7 / 2 avec deux int vaut ?",opts:["3 (division entière)","3.5","4","2"],a:0,exp:"int/int → entier = 3.",hint:"Division ENTIÈRE.",
+ d:"En C, quand les deux opérandes sont des <b>int</b>, la division est ENTIÈRE : on jette la partie décimale.\n<span class='step'>7 / 2 = 3,5 mathématiquement</span><span class='step'>mais int/int → on garde 3 (la partie entière)</span>Pour avoir 3.5, il faudrait un float : <code>7.0 / 2</code> = 3.5."},
+{cat:"base",type:"mcq",q:"= et == ?",opts:["= affecte ; == compare","Aucune diff","== affecte","= pour float"],a:0,exp:"if(x==5) compare ; x=5 affecte.",hint:"Lequel dans un if ?"},
+
+/* ERREURS C */
+{cat:"cours",type:"mcq",src:"reel",code:"float tab[2] = {'1','2'};",q:"Pourquoi faux ?",opts:["'1','2' sont des char → {1.0,2.0}","Pas 2 éléments","Manque ;","float≠tableau"],a:0,exp:"'1'=caractère.",hint:"Les apostrophes ?"},
+{cat:"cours",type:"mcq",code:"int taille=2;\nint tab[taille]={1,2};",q:"Pourquoi ça plante ?",opts:["Taille doit être CONSTANTE (const/#define)","Init impossible","taille=float","tab(taille)"],a:0,exp:"const int TAILLE=2;",hint:"Variable comme taille fixe ?"},
+{cat:"cours",type:"mcq",code:"float fonc(int a; int b){...}",q:"L'erreur ?",opts:["Paramètres séparés par VIRGULE","fonc≠float","Manque return","Pas 2 params"],a:0,exp:"(int a, int b).",hint:"Le séparateur."},
+{cat:"cours",type:"mcq",code:"int f(int a){return a+5;}\nint a=f(2,5);",q:"L'erreur ?",opts:["f a 1 paramètre, appelée avec 2 → f(2)","Affectation impossible","return faux","f(int 2)"],a:0,exp:"1 paramètre.",hint:"Combien de paramètres ?"},
+{cat:"cours",type:"mcq",src:"reel",code:"void somme(int a,int b){return a+b;}",q:"L'erreur ?",opts:["void ne retourne rien → int","Addition impossible","Manque param","Void"],a:0,exp:"void=rien.",hint:"void = ?"},
+{cat:"cours",type:"mcq",q:"while vs do-while ?",opts:["while teste avant ; do-while ≥1 fois puis teste","Aucune","do-while teste avant","while n'existe pas"],a:0,exp:"do-while: test à la fin.",hint:"Lequel s'exécute toujours ≥1 fois ?"},
+{cat:"cours",type:"fill",q:"Pour DÉCLARER un tableau, 3 infos :",concepts:[{label:"le NOM",keys:["nom"]},{label:"le TYPE",keys:["type"]},{label:"la TAILLE",keys:["taille","dimension","longueur"]}],model:"NOM, TYPE des éléments, TAILLE.",exp:"nom+type+taille.",hint:"Comment l'appeler, quoi dedans, combien ?"},
+{cat:"cours",type:"fill",q:"La SIGNATURE d'une fonction (3 choses) ?",concepts:[{label:"le NOM",keys:["nom"]},{label:"le TYPE DE RETOUR",keys:["retour","renvoi","renvoie"]},{label:"les PARAMÈTRES",keys:["param","argument"]}],model:"Nom + type de retour + types/ordre des paramètres.",exp:"nom, type de retour, paramètres.",hint:"Ce qui identifie la fonction sans son corps."},
+
+/* RÉCURSIVITÉ */
+{cat:"recur",type:"mcq",code:"int g(int n){\n if(n==0) return 1;\n else return n*g(n-1);\n}",q:"g(4) ?",opts:["24","10","4","1"],a:0,exp:"Factorielle=24.",hint:"4×3×2×1.",
+ d:"C'est la FACTORIELLE. On DÉPLIE jusqu'au cas d'arrêt, puis on REMONTE en multipliant :\n<span class='step'>g(4) = 4 × g(3)</span><span class='step'>= 4 × (3 × g(2))</span><span class='step'>= 4 × 3 × (2 × g(1))</span><span class='step'>= 4 × 3 × 2 × (1 × g(0))</span><span class='step'>= 4 × 3 × 2 × 1 × 1  ← g(0)=1 (arrêt), on remonte</span>= <b>24</b>.\nRéflexe : <code>return n*g(n-1)</code> → c'est un PRODUIT."},
+{cat:"recur",type:"mcq",code:"int f(int n){\n if(n==0) return 0;\n else return n+f(n-1);\n}",q:"f(3) ?",opts:["6","3","0","9"],a:0,exp:"0+1+2+3=6.",hint:"Somme.",
+ d:"Ici on ADDITIONNE (return n + f(n-1)). On déplie puis on remonte :\n<span class='step'>f(3) = 3 + f(2)</span><span class='step'>= 3 + (2 + f(1))</span><span class='step'>= 3 + (2 + (1 + f(0)))</span><span class='step'>= 3 + 2 + 1 + 0  ← f(0)=0 (arrêt)</span>= <b>6</b>.\nRéflexe : <code>n + f(n-1)</code> → SOMME 0+1+2+3."},
+{cat:"recur",type:"mcq",code:"int h(int n){\n if(n<=1) return 1;\n else return h(n-1)+h(n-2);\n}",q:"h(4) ? (Fibonacci)",opts:["5","4","8","3"],a:0,exp:"h(3)=3,h(2)=2→5.",hint:"Calcule h(2),h(3),h(4).",
+ d:"Fibonacci : chaque terme = somme des 2 précédents. On part des petits :\n<span class='step'>h(0)=1 , h(1)=1  (cas d'arrêt : n≤1 → 1)</span><span class='step'>h(2) = h(1)+h(0) = 1+1 = 2</span><span class='step'>h(3) = h(2)+h(1) = 2+1 = 3</span><span class='step'>h(4) = h(3)+h(2) = 3+2 = <b>5</b></span>"},
+{cat:"recur",type:"mcq",code:"int m(int n){\n if(n==0) return 0;\n return m(n-1)+2;\n}",q:"m(3) ?",opts:["6","3","2","0"],a:0,exp:"+2 × 3 niveaux = 6.",hint:"Combien d'appels avant l'arrêt ?",
+ d:"À chaque appel on ajoute 2, jusqu'à m(0)=0 :\n<span class='step'>m(3) = m(2)+2</span><span class='step'>= (m(1)+2)+2</span><span class='step'>= ((m(0)+2)+2)+2 = 0+2+2+2</span>= <b>6</b>.\nIl y a 3 appels qui ajoutent +2 (pour n=3,2,1) → 3×2 = 6."},
+{cat:"recur",type:"mcq",code:"int f(int n){\n if(n==1) return 1;\n return n + f(n-1);\n}\nprintf(\"%d\", f(5));",q:"Affiche ? (FOURBE : arrêt à n==1)",opts:["15","14","10","5"],a:0,exp:"5+4+3+2+1=15.",hint:"L'arrêt est à 1, donc on additionne jusqu'à 1.",
+ d:"⚠️ PIÈGE : ici le cas d'arrêt est <code>n==1</code> (pas 0 !). Donc on s'arrête à 1 :\n<span class='step'>f(5) = 5 + f(4)</span><span class='step'>= 5 + 4 + f(3)</span><span class='step'>= 5 + 4 + 3 + f(2)</span><span class='step'>= 5 + 4 + 3 + 2 + f(1)</span><span class='step'>= 5 + 4 + 3 + 2 + 1  ← f(1)=1 (arrêt)</span>= <b>15</b>.\nLe fourbe : toujours REGARDER où est le cas d'arrêt avant de dérouler."},
+{cat:"recur",type:"mcq",q:"Si on oublie le cas d'arrêt ?",opts:["Boucle infinie → plantage","Renvoie 0","Marche","Erreur compilation"],a:0,exp:"Jamais d'arrêt.",hint:"Qu'est-ce qui stoppe la récursion ?"},
+{cat:"recur",type:"fill",code:"int g(int n){\n if(n==0) return 1;\n else return n*g(n-1);\n}",q:"Le CAS D'ARRÊT (condition) ?",accept:["n==0","n == 0","if(n==0)"],model:"n == 0",exp:"Condition qui ne se rappelle pas.",hint:"La ligne du if."},
+{cat:"recur",type:"code",q:"Fonction récursive C : int puiss2(int n) = 2^n.",
+ model:"int puiss2(int n){\n    if(n==0)\n        return 1;\n    else\n        return 2*puiss2(n-1);\n}",hint:"2^0=1 ; sinon 2*puiss2(n-1).",
+ skel:"int puiss2(int n){\n    if( ... )        // cas d'arret\n        return ... ;\n    else\n        return ... ;  // cas recursif\n}",
+ criteria:[{label:"int puiss2(int n)",re:/int\s+puiss2\s*\(\s*int\s+\w+\s*\)/i},{label:"if(n==0)",re:/if\s*\(\s*\w+\s*==\s*0\s*\)/},{label:"return 1;",re:/return\s+1\s*;/},{label:"2*puiss2(n-1)",re:/2\s*\*\s*puiss2\s*\(\s*\w+\s*-\s*1\s*\)/i}]},
+{cat:"recur",type:"code",q:"Fonction récursive C : int somme(int n) = 1+2+...+n.",
+ model:"int somme(int n){\n    if(n==0)\n        return 0;\n    else\n        return n + somme(n-1);\n}",hint:"somme(0)=0 ; sinon n+somme(n-1).",
+ skel:"int somme(int n){\n    if( ... )\n        return ... ;\n    else\n        return ... + somme( ... );\n}",
+ criteria:[{label:"int somme(int n)",re:/int\s+somme\s*\(\s*int\s+\w+\s*\)/i},{label:"if(n==0)",re:/if\s*\(\s*\w+\s*==\s*0\s*\)/},{label:"return 0;",re:/return\s+0\s*;/},{label:"n + somme(n-1)",re:/\w+\s*\+\s*somme\s*\(\s*\w+\s*-\s*1\s*\)/i}]},
+
+/* LIRE/COMPLÉTER */
+{cat:"comp",type:"fill",code:"int s=0;\nfor(int i=0;i<N;i++){\n s=s+ ____ ;\n}",q:"Complète pour la SOMME de tab :",accept:["tab[i]"],model:"s = s + tab[i];",exp:"Chaque tab[i].",hint:"Élément courant."},
+{cat:"comp",type:"fill",code:"int max=tab[0];\nfor(int i=1;i<N;i++){\n if(tab[i] ___ max) max=tab[i];\n}",q:"Complète pour le MAX :",accept:[">"],model:"tab[i] > max",exp:"Plus grand.",hint:"> ou < ?"},
+{cat:"comp",type:"fill",code:"int p=1;\nfor(int i=0;i<N;i++){\n p=p ___ tab[i];\n}",q:"Complète pour le PRODUIT :",accept:["*"],model:"p = p * tab[i];",exp:"Produit → départ p=1.",hint:"Multiplier."},
+{cat:"comp",type:"mcq",src:"reel",code:"float c=t[0];\nfor(int i=1;i<N;i++)\n if(fabs(t[i])<fabs(c)) c=t[i];",q:"Ce code fait quoi ?",opts:["Valeur la plus PROCHE DE ZÉRO","Le max","Trie","La moyenne"],a:0,exp:"fabs=|x| → plus proche de 0.",hint:"fabs=valeur absolue."},
+{cat:"comp",type:"mcq",code:"int ok=1,i=0;\nwhile(i<T-1 && ok){\n if(t[i]>t[i+1]) ok=0;\n i++;\n}",q:"ok sert à ?",opts:["Drapeau : trié croissant ? (+arrêt anticipé)","Compte","Stocke max","Indice"],a:0,exp:"Flag + arrêt anticipé.",hint:"Devient 0 si désordre."},
+{cat:"comp",type:"code",src:"reel",q:"Distance euclidienne² entre v1,v2 (taille N) : d=(1/N)Σ(v1[i]-v2[i])²",
+ model:"float d=0.0;\nfor(int i=0;i<N;i++){\n    d = d + (v1[i]-v2[i])*(v1[i]-v2[i]);\n}\nd = d / N;",hint:"Accumule les carrés, divise par N.",
+ skel:"float d = ... ;            // accumulateur\nfor(int i=0; i< ... ; i++){\n    d = d + ... ;         // carre de la difference\n}\nd = d / ... ;             // moyenne",
+ criteria:[{label:"d=0",re:/d\s*=\s*0/},{label:"for",re:/for\s*\(/},{label:"(v1[i]-v2[i])*(v1[i]-v2[i])",re:/\(\s*v1\s*\[\s*\w+\s*\]\s*-\s*v2\s*\[\s*\w+\s*\]\s*\)\s*\*\s*\(\s*v1/i},{label:"d = d + ...",re:/d\s*=\s*d\s*\+/},{label:"d = d / N",re:/d\s*=\s*d\s*\/\s*\w+/}]},
+
+/* TABLEAUX 2D / CHAÎNES */
+{cat:"tab",type:"mcq",code:"int m[3][4];",q:"Combien d'éléments ?",opts:["12","7","3","4"],a:0,exp:"3×4=12.",hint:"Lignes × colonnes."},
+{cat:"tab",type:"mcq",q:"Pour parcourir une matrice n×n, il faut...",opts:["Une DOUBLE boucle (for i, for j)","Une seule boucle","Aucune boucle","Une récursion obligatoire"],a:0,exp:"for i { for j { m[i][j] } }.",hint:"2 dimensions → 2 boucles."},
+{cat:"tab",type:"mcq",code:'char s[] = "salut";',q:"Combien de cases occupe s ?",opts:["6 (5 lettres + '\\0')","5","4","7"],a:0,exp:"Chaîne finie par '\\0' → 5+1=6.",hint:"N'oublie pas le caractère de fin."},
+{cat:"tab",type:"mcq",q:"Une chaîne de caractères en C se termine par...",opts:["'\\0' (caractère nul)","'\\n'","'.'","rien"],a:0,exp:"Le '\\0' marque la fin.",hint:"Caractère spécial de fin."},
+{cat:"tab",type:"fill",code:"int t[5]={1,2,3,4,5};",q:"Comment accéder au DERNIER élément ?",accept:["t[4]"],model:"t[4]  (indices 0 à 4)",exp:"Taille 5 → dernier index = 4.",hint:"Indices de 0 à N-1."},
+
+/* POINTEURS */
+{cat:"point",type:"mcq",q:"Un POINTEUR contient...",opts:["Une ADRESSE","Une valeur","Toujours 0","Un type"],a:0,exp:"Une adresse.",hint:"Il pointe vers quoi ?"},
+{cat:"point",type:"mcq",code:"int a=5;\nint *p=&a;",q:"*p vaut ?",opts:["5","l'adresse de a","0","indéfini"],a:0,exp:"valeur pointée=5.",hint:"* = valeur pointée.",
+ d:"Décortiquons les 2 lignes :\n<span class='step'>int a=5; → la variable a contient 5, rangée à une adresse (ex: 0x100)</span><span class='step'>int *p=&a; → p reçoit &a = l'ADRESSE de a (0x100). p 'pointe vers' a.</span><span class='step'>*p = 'la valeur à l'adresse contenue dans p' = la valeur de a = <b>5</b></span>\nRetiens : <code>&</code> = adresse de · <code>*</code> = valeur pointée (opérations inverses)."},
+{cat:"point",type:"mcq",q:"& (ex &a) signifie ?",opts:["adresse de a","valeur de a","et","incrémenter"],a:0,exp:"& = adresse de.",hint:"Inverse de *."},
+{cat:"point",type:"mcq",q:"Le nom d'un tableau tab = ?",opts:["L'adresse du 1er élément","La somme","La taille","Le dernier"],a:0,exp:"tab==&tab[0].",hint:"&tab[0]."},
+{cat:"point",type:"mcq",code:"void f(int *x){ *x=10; }\nint a=3;\nf(&a);",q:"a vaut après f(&a) ?",opts:["10","3","l'adresse de a","0"],a:0,exp:"Passage par adresse → a=10.",hint:"f écrit via *x dans a.",
+ d:"C'est le PASSAGE PAR ADRESSE (très important, c'est ce qui permet à une fonction de modifier une variable du dehors) :\n<span class='step'>a vaut 3, à une certaine adresse</span><span class='step'>f(&a) → on passe l'ADRESSE de a ; x pointe maintenant sur a</span><span class='step'>*x = 10 → on écrit 10 'à l'adresse pointée par x', donc directement DANS a</span><span class='step'>après l'appel, a vaut <b>10</b></span>\nSans le pointeur (void f(int x)), f modifierait une copie et a resterait 3. C'est pour ça que scanf utilise &x."},
+{cat:"point",type:"fill",code:"int a=10;\nint *p = ____ ;",q:"Complète : p pointe vers a.",accept:["&a"],model:"int *p = &a;",exp:"adresse de a.",hint:"adresse de a."},
+
+/* MALLOC */
+{cat:"malloc",type:"mcq",q:"malloc sert à...",opts:["Réserver de la mémoire à l'exécution","Trier","Lire un fichier","Afficher"],a:0,exp:"Allocation dynamique.",hint:"allocate memory."},
+{cat:"malloc",type:"mcq",q:"malloc renvoie...",opts:["Un POINTEUR (void*), NULL si échec","La taille","0","Aléatoire"],a:0,exp:"pointeur, NULL si échec.",hint:"Vers quoi ?"},
+{cat:"malloc",type:"mcq",q:"Réserver 10 int :",opts:["int *t=malloc(10*sizeof(int));","int t=malloc(10);","int *t=malloc(10);","malloc(int,10);"],a:0,exp:"nb × sizeof.",hint:"taille d'un int ?",
+ d:"malloc attend un nombre d'OCTETS, pas un nombre d'éléments.\n<span class='step'>Un int occupe sizeof(int) octets (souvent 4)</span><span class='step'>10 int → 10 * sizeof(int) octets</span><span class='step'>le résultat est un pointeur → on le range dans int *t</span>D'où <code>int *t = malloc(10*sizeof(int));</code>. Et à la fin : <code>free(t);</code>"},
+{cat:"malloc",type:"mcq",q:"Après usage de malloc, on...",opts:["libère : free(p)","remet à 0","rien","rappelle malloc"],a:0,exp:"free(p).",hint:"opposé de malloc."},
+
+/* FICHIERS */
+{cat:"fich",type:"mcq",q:"Fonction qui OUVRE un fichier ?",opts:["fopen","fclose","fgetc","feof"],a:0,exp:"fopen.",hint:"file open."},
+{cat:"fich",type:"mcq",code:'fopen("d.txt","r");',q:'"r" ?',opts:["LECTURE","écriture","reset","renommer"],a:0,exp:"r=read.",hint:"read."},
+{cat:"fich",type:"mcq",q:"feof(f) ?",opts:["Teste la FIN du fichier","Ferme","Lit un int","Ouvre"],a:0,exp:"end of file ?",hint:"eof."},
+{cat:"fich",type:"mcq",q:"fgetc(f) ?",opts:["Lit 1 caractère (EOF à la fin)","Écrit","Ferme","Compte lignes"],a:0,exp:"get char.",hint:"get char."},
+{cat:"fich",type:"mcq",q:"Après un fichier, TOUJOURS...",opts:["fclose(f)","free(f)","malloc(f)","rien"],a:0,exp:"fclose.",hint:"opposé de fopen."},
+{cat:"fich",type:"code",q:"Boucle qui lit et affiche tous les caractères d'un FILE *f jusqu'à la fin.",
+ model:'int c = fgetc(f);\nwhile(c != EOF){\n    printf("%c", c);\n    c = fgetc(f);\n}\nfclose(f);',hint:"Lis, boucle ≠EOF, affiche, relis, ferme.",
+ skel:'int c = ... ;           // 1ere lecture\nwhile( ... != EOF ){\n    ...                 // afficher\n    c = ... ;           // relire (sinon boucle infinie)\n}\nfclose( ... );',
+ criteria:[{label:"c = fgetc(f)",re:/=\s*fgetc\s*\(\s*\w+\s*\)/i},{label:"while(c != EOF)",re:/while\s*\(\s*\w+\s*!=\s*EOF\s*\)/i},{label:'printf',re:/printf\s*\(/i},{label:"2e fgetc (relecture)",re:/fgetc[\s\S]*fgetc/i},{label:"fclose(f)",re:/fclose\s*\(/i}]},
+
+/* STRUCTURES */
+{cat:"struct",type:"mcq",q:"Une structure sert à...",opts:["Regrouper des variables en un type","Boucler","Allouer","Lire fichier"],a:0,exp:"Type composite.",hint:"Plusieurs infos en un paquet."},
+{cat:"struct",type:"mcq",code:"struct Point{int x;int y;};\nstruct Point p;",q:"Accéder à x ?",opts:["p.x","p->x","x.p","p[x]"],a:0,exp:"Variable → point.",hint:"Variable=point."},
+{cat:"struct",type:"mcq",code:"struct Point *ptr;",q:"Accéder à x via POINTEUR ?",opts:["ptr->x","ptr.x","*ptr.x","x->ptr"],a:0,exp:"Pointeur → flèche.",hint:"->"},
+{cat:"struct",type:"mcq",code:"typedef struct{int x;int y;} Point;",q:"typedef sert à ?",opts:["Raccourci : écrire Point au lieu de struct{...}","Allouer","Trier","Rien"],a:0,exp:"alias de type.",hint:"Pourquoi 'Point' à la fin ?"},
+{cat:"struct",type:"fill",q:"Variable structure → le ____ . Pointeur → la ____ . (point et fleche)",concepts:[{label:"le POINT (.)",keys:["point","."]},{label:"la FLÈCHE (->)",keys:["fleche","->"]}],model:"Variable → . (point) · Pointeur → -> (flèche)",exp:"p.x vs ptr->x",hint:"Un rond, une flèche."},
+
+/* DEBUG — trouve le bug */
+{cat:"debug",type:"mcq",code:"int i=0;\nwhile(i<5)\n  printf(\"%d\",i);",q:"Quel est le BUG ?",opts:["i n'est jamais incrémenté → boucle infinie (manque i++)","printf est faux","i doit valoir 1","while interdit"],a:0,exp:"Sans i++, i reste 0.",hint:"Que devient i dans la boucle ?",
+ d:"i démarre à 0. La condition <code>i&lt;5</code> est testée à chaque tour, MAIS rien ne modifie i dans la boucle → i reste 0 → <code>i&lt;5</code> toujours vrai → <b>boucle infinie</b> (le programme affiche 0 sans fin).\nCorrection : ajouter <code>i++;</code> dans la boucle pour qu'elle progresse vers la sortie."},
+{cat:"debug",type:"mcq",code:"int t[3];\nt[3] = 7;",q:"Quel est le BUG ?",opts:["t[3] est HORS du tableau (indices 0,1,2)","t doit être float","Manque une boucle","7 est trop grand"],a:0,exp:"Taille 3 → indices 0 à 2.",hint:"Indices valides d'un tableau de 3 ?",
+ d:"Un tableau de taille 3 a les indices <b>0, 1, 2</b> (on commence à 0). Donc <code>t[3]</code> sort du tableau → écriture en mémoire interdite (comportement indéfini, ça peut planter ou corrompre des données).\nLes cases valides : t[0], t[1], t[2]. Le dernier indice = taille−1."},
+{cat:"debug",type:"mcq",code:"if(x = 5){ ... }",q:"Quel est le BUG ?",opts:["= au lieu de == (affecte au lieu de comparer)","x doit être float","Manque else","if interdit"],a:0,exp:"if(x==5) pour comparer.",hint:"Comparer ou affecter ?",
+ d:"<code>=</code> AFFECTE (met 5 dans x), <code>==</code> COMPARE. Ici <code>if(x=5)</code> met 5 dans x puis teste 5 (toujours vrai ≠ 0) → le if est TOUJOURS pris, et x est écrasé. Bug classique.\nCorrection : <code>if(x == 5)</code> pour comparer."},
+{cat:"debug",type:"mcq",code:"int somme(int a,int b){\n  int r = a+b;\n}",q:"Quel est le BUG ?",opts:["Manque return r; (la fonction ne renvoie rien)","int r interdit","a+b faux","Manque un paramètre"],a:0,exp:"Manque return r;",hint:"Que renvoie-t-elle ?",
+ d:"La fonction est déclarée <code>int</code> → elle DOIT renvoyer un int. Elle calcule bien <code>r=a+b</code> mais ne fait jamais <code>return r;</code> → la valeur calculée est perdue, la fonction ne renvoie rien d'exploitable.\nCorrection : ajouter <code>return r;</code> à la fin."},
+{cat:"debug",type:"mcq",code:'printf("%d", 3.5);',q:"Quel est le BUG ?",opts:["%d pour un float → utiliser %f","3.5 trop grand","Manque &","printf interdit"],a:0,exp:"%d=entier ; pour float → %f.",hint:"3.5 est de quel type ?",
+ d:"<code>%d</code> sert à afficher un ENTIER. Or 3.5 est un nombre à virgule (float) → incohérence de format, l'affichage sera faux (valeur aberrante).\nCorrection : <code>printf(\"%f\", 3.5);</code> (ou %g). Rappel formats : %d entier · %f float · %c char · %s chaîne."},
+
+/* ===== DIVERSIFICATION (plus de variété) ===== */
+{cat:"base",type:"mcq",code:"int i = 5;\ni++;",q:"i vaut maintenant ?",opts:["6","5","7","0"],a:0,exp:"i++ ajoute 1 → 6.",hint:"++ = +1."},
+{cat:"base",type:"mcq",code:"char c = 'A';\nprintf(\"%c\", c);",q:"Affiche ?",opts:["A","65","c","'A'"],a:0,exp:"%c affiche le caractère → A.",hint:"%c = caractère."},
+{cat:"base",type:"mcq",q:"Combien vaut 9 % 3 ?",opts:["0","3","1","9"],a:0,exp:"9 est divisible par 3 → reste 0.",hint:"Reste de 9/3."},
+{cat:"base",type:"mcq",q:"Type pour stocker 3.14 ?",opts:["float (ou double)","int","char","void"],a:0,exp:"Décimaux → float/double.",hint:"Nombre à virgule."},
+{cat:"recur",type:"mcq",code:"int f(int n){\n if(n==0) return 1;\n return 2*f(n-1);\n}",q:"f(3) ?",opts:["8","6","4","3"],a:0,exp:"2×2×2×1=8 (=2^3).",hint:"2 multiplié 3 fois.",
+ d:"À chaque appel on multiplie par 2, jusqu'à f(0)=1 :\n<span class='step'>f(3)=2×f(2)=2×2×f(1)=2×2×2×f(0)</span><span class='step'>=2×2×2×1 = <b>8</b></span>C'est 2^3. (return 2*f(n-1) → produit de 2.)"},
+{cat:"recur",type:"mcq",code:"void f(int n){\n if(n==0) return;\n printf(\"%d\",n);\n f(n-1);\n}",q:"f(3) affiche ?",opts:["321","123","3","321 puis erreur"],a:0,exp:"affiche n PUIS appelle → 3,2,1.",hint:"Il affiche AVANT de se rappeler.",
+ d:"L'affichage se fait AVANT l'appel récursif :\n<span class='step'>f(3) : affiche 3, puis f(2)</span><span class='step'>f(2) : affiche 2, puis f(1)</span><span class='step'>f(1) : affiche 1, puis f(0)</span><span class='step'>f(0) : return (arrêt)</span>→ affiche <b>321</b>. (Si l'appel était AVANT le printf, ce serait 123.)"},
+{cat:"comp",type:"fill",code:"int min = tab[0];\nfor(int i=1;i<N;i++){\n if(tab[i] ___ min) min=tab[i];\n}",q:"Complète pour le MINIMUM :",accept:["<"],model:"if(tab[i] < min) ...",exp:"Plus petit que le min.",hint:"< ou > ?"},
+{cat:"comp",type:"fill",code:"int c=0;\nfor(int i=0;i<N;i++)\n if(tab[i]%2==0) c ___ ;",q:"Complète pour compter les PAIRS :",accept:["++","+=1","c++"],model:"c++;",exp:"+1 à chaque pair.",hint:"Incrémenter le compteur."},
+{cat:"comp",type:"mcq",code:"int s=0;\nfor(int i=0;i<N;i++)\n s += tab[i];\nfloat moy = s/N;",q:"Que calcule moy ?",opts:["La moyenne des éléments","Le max","La somme","Le nombre d'éléments"],a:0,exp:"somme / N = moyenne.",hint:"somme divisée par N ?"},
+{cat:"point",type:"mcq",code:"int a=5;\nint *p=&a;\n*p = 9;",q:"a vaut maintenant ?",opts:["9","5","l'adresse de a","0"],a:0,exp:"*p=9 écrit dans a → a=9.",hint:"*p désigne a lui-même.",
+ d:"<code>*p = 9</code> veut dire 'mets 9 à l'adresse pointée par p'. Comme p pointe sur a, ça modifie DIRECTEMENT a.\n<span class='step'>avant : a=5</span><span class='step'>*p = 9 → a devient 9</span>C'est le principe qui permet de modifier une variable via un pointeur."},
+{cat:"point",type:"mcq",code:"int a=7, b;\nint *p=&a;\nb = *p;",q:"b vaut ?",opts:["7","l'adresse de a","0","indéfini"],a:0,exp:"*p = valeur de a = 7 → b=7.",hint:"*p = la valeur pointée."},
+{cat:"malloc",type:"mcq",q:"Si malloc échoue, il renvoie...",opts:["NULL","0.0","-1","la taille"],a:0,exp:"NULL → toujours vérifier après malloc.",hint:"Une valeur 'rien'."},
+{cat:"malloc",type:"mcq",q:"À quoi sert sizeof(int) ?",opts:["Donne la taille (en octets) d'un int","Compte les int","Convertit en int","Affiche un int"],a:0,exp:"Taille mémoire d'un type.",hint:"size = taille."},
+{cat:"fich",type:"mcq",code:'fopen("x.txt","w");',q:'Le mode "w" fait quoi ?',opts:["Ouvre en écriture (ÉCRASE le contenu)","Lecture","Ajout à la fin","Rien"],a:0,exp:"w écrase ; a ajoute ; r lit.",hint:"w = write."},
+{cat:"fich",type:"mcq",q:"fopen renvoie quel type ?",opts:["Un FILE* (pointeur de fichier)","Un int","Un char","void"],a:0,exp:"FILE *f = fopen(...).",hint:"On le stocke dans FILE *f."},
+{cat:"tab",type:"mcq",code:"int m[2][3] = {{1,2,3},{4,5,6}};",q:"Que vaut m[1][2] ?",opts:["6","3","5","2"],a:0,exp:"ligne 1, colonne 2 → 6.",hint:"Ligne 1 (la 2e), colonne 2 (la 3e)."},
+{cat:"tab",type:"fill",code:"int t[4]={5,6,7,8};",q:"Comment accéder à la valeur 7 ?",accept:["t[2]"],model:"t[2]  (indices : 0→5,1→6,2→7,3→8)",exp:"7 est à l'indice 2.",hint:"Indices commencent à 0."},
+{cat:"struct",type:"mcq",code:"struct P{int x;int y;};\nstruct P tab[3];\ntab[0].x = 5;",q:"Que fait la dernière ligne ?",opts:["Met 5 dans le champ x du 1er élément","Crée un tableau","Affiche 5","Erreur"],a:0,exp:"tab[0] = 1er struct ; .x = son champ x.",hint:"tab[0] est une variable struct → le point."},
+{cat:"debug",type:"mcq",code:"int t[5];\nfor(int i=0;i<=5;i++)\n  t[i]=0;",q:"Quel est le BUG ?",opts:["i<=5 dépasse : t[5] n'existe pas (off-by-one)","t doit être float","Manque return","0 interdit"],a:0,exp:"Tableau de 5 → indices 0..4. i<=5 atteint t[5] (hors limites).",hint:"Jusqu'où va i ? Quel est le dernier indice valide ?",
+ d:"Erreur classique 'off-by-one'. Tableau de taille 5 → indices valides <b>0,1,2,3,4</b>.\n<span class='step'>i<=5 → i prend 0,1,2,3,4,<b>5</b></span><span class='step'>quand i=5, t[5] sort du tableau → débordement</span>Correction : <code>for(i=0;i&lt;5;i++)</code> (avec &lt; pas &lt;=)."},
+{cat:"debug",type:"mcq",code:"float x = 5 / 2;",q:"Pourquoi x vaut 2.0 et pas 2.5 ?",opts:["5 et 2 sont des int → division entière (=2) avant d'être mis dans float","x doit être int","Manque un ;","5/2 est interdit"],a:0,exp:"int/int=2, puis converti en float 2.0.",hint:"Le type des nombres 5 et 2 ?",
+ d:"<code>5</code> et <code>2</code> sont des entiers → <code>5/2</code> = division ENTIÈRE = 2 (et non 2.5). Le résultat 2 est ensuite rangé dans x (2.0).\nCorrection : <code>float x = 5.0 / 2;</code> → là un des deux est un float → division réelle → 2.5."},
+
+/* ===== TYPE PARTIEL (questions longues, niveau exam) ===== */
+{cat:"partiel",type:"code",q:"PARTIEL — Écris une fonction int maximum(int t[], int n) qui renvoie le plus grand élément du tableau t.",
+ src:"reel", model:"int maximum(int t[], int n){\n    int max = t[0];\n    for(int i=1; i<n; i++){\n        if(t[i] > max)\n            max = t[i];\n    }\n    return max;\n}",hint:"Mémorise t[0] comme max, parcours, remplace si plus grand.",
+ skel:"int maximum(int t[], int n){\n    int max = ... ;        // on part du 1er\n    for(int i=1; i< ... ; i++){\n        if( ... )          // plus grand ?\n            max = ... ;\n    }\n    return ... ;\n}",
+ d:"Logique classique du 'max' :\n<span class='step'>on suppose que le 1er élément est le max : max = t[0]</span><span class='step'>on parcourt à partir de i=1 ; si t[i] > max, on met à jour max</span><span class='step'>à la fin, max contient le plus grand → return max</span>",
+ criteria:[{label:"Signature int maximum(int t[], int n)",re:/int\s+maximum\s*\(\s*int\s+\w+\s*\[\s*\]\s*,\s*int\s+\w+\s*\)/i},{label:"Init max = t[0]",re:/max\s*=\s*\w+\s*\[\s*0\s*\]/i},{label:"Boucle for",re:/for\s*\(/},{label:"if(t[i] > max)",re:/if\s*\(\s*\w+\s*\[\s*\w+\s*\]\s*>\s*max/i},{label:"return max;",re:/return\s+max\s*;/i}]},
+
+{cat:"partiel",type:"code",q:"PARTIEL — Écris un programme qui dit si un tableau t de taille N est TRIÉ en ordre croissant (affiche 'trie' ou 'pas trie').",
+ src:"reel", model:'int trie = 1;\nfor(int i=0; i<N-1; i++){\n    if(t[i] > t[i+1])\n        trie = 0;\n}\nif(trie)\n    printf("trie");\nelse\n    printf("pas trie");',hint:"Drapeau trie=1, compare chaque paire t[i] et t[i+1].",
+ skel:'int trie = ... ;          // on suppose trie\nfor(int i=0; i< ... ; i++){    // jusqu a N-1 !\n    if( ... > ... )       // desordre ?\n        trie = ... ;\n}\nif(trie) ... ; else ... ;',
+ d:"On utilise un DRAPEAU (flag) :\n<span class='step'>trie = 1 (on suppose trié au départ)</span><span class='step'>on compare chaque paire voisine t[i] et t[i+1] ; si t[i] > t[i+1] → désordre → trie = 0</span><span class='step'>⚠️ la boucle va jusqu'à N-1 (car on compare i et i+1)</span><span class='step'>à la fin on affiche selon la valeur de trie</span>",
+ criteria:[{label:"Drapeau trie = 1",re:/trie\s*=\s*1/i},{label:"Boucle for i<N-1",re:/for\s*\([^;]*;\s*\w+\s*<\s*\w+\s*-\s*1/i},{label:"if(t[i] > t[i+1])",re:/\w+\s*\[\s*\w+\s*\]\s*>\s*\w+\s*\[\s*\w+\s*\+\s*1\s*\]/i},{label:"trie = 0",re:/trie\s*=\s*0/i},{label:"affichage (printf)",re:/printf\s*\(/i}]},
+
+{cat:"partiel",type:"code",q:"PARTIEL (pointeurs) — Écris void echange(int *a, int *b) qui échange les valeurs des 2 entiers.",
+ model:"void echange(int *a, int *b){\n    int tmp = *a;\n    *a = *b;\n    *b = tmp;\n}",hint:"Variable temporaire + passage par adresse (on travaille sur *a et *b).",
+ skel:"void echange(int *a, int *b){\n    int tmp = ... ;   // sauver la valeur de a\n    *a = ... ;\n    *b = ... ;\n}",
+ d:"LE grand classique des pointeurs. Pour échanger sans perdre une valeur, il faut une variable TEMPORAIRE :\n<span class='step'>tmp = *a → on sauve la valeur de a</span><span class='step'>*a = *b → a prend la valeur de b</span><span class='step'>*b = tmp → b prend l'ancienne valeur de a</span>On manipule *a et *b (les VALEURS pointées) → l'échange est visible depuis l'extérieur. Appel : echange(&x, &y);",
+ criteria:[{label:"Signature void echange(int *a, int *b)",re:/void\s+echange\s*\(\s*int\s*\*\s*\w+\s*,\s*int\s*\*\s*\w+\s*\)/i},{label:"Variable temporaire : tmp = *a",re:/\w+\s*=\s*\*\s*a/i},{label:"*a = *b",re:/\*\s*a\s*=\s*\*\s*b/i},{label:"*b = tmp",re:/\*\s*b\s*=\s*\w+/i}]},
+
+{cat:"partiel",type:"code",q:"PARTIEL — Écris int compte(int t[], int n, int v) qui compte combien de fois v apparaît dans t.",
+ model:"int compte(int t[], int n, int v){\n    int c = 0;\n    for(int i=0; i<n; i++){\n        if(t[i] == v)\n            c++;\n    }\n    return c;\n}",hint:"Compteur c=0, +1 à chaque fois que t[i]==v.",
+ skel:"int compte(int t[], int n, int v){\n    int c = ... ;          // compteur\n    for(int i=0; i< ... ; i++){\n        if( ... == ... )   // egal a v ?\n            ... ;          // +1\n    }\n    return ... ;\n}",
+ skel:"int compte(int t[], int n, int v){\n    int c = ... ;\n    for(int i=0; i< ... ; i++){\n        if( ... == ... )\n            ... ;        // c++\n    }\n    return ... ;\n}",
+ d:"Schéma du COMPTEUR :\n<span class='step'>c = 0 au départ</span><span class='step'>on parcourt tout le tableau ; chaque fois que t[i] == v, on fait c++</span><span class='step'>return c</span>⚠️ Bien utiliser <code>==</code> (comparaison) et pas <code>=</code>.",
+ criteria:[{label:"Signature int compte(int t[], int n, int v)",re:/int\s+compte\s*\(\s*int\s+\w+\s*\[\s*\]\s*,\s*int\s+\w+\s*,\s*int\s+\w+\s*\)/i},{label:"Compteur c = 0",re:/\w+\s*=\s*0/},{label:"Boucle for",re:/for\s*\(/},{label:"if(t[i] == v)",re:/if\s*\(\s*\w+\s*\[\s*\w+\s*\]\s*==\s*\w+/i},{label:"incrément (c++)",re:/\+\+|\+=\s*1/},{label:"return",re:/return\s+\w+\s*;/}]},
+
+{cat:"partiel",type:"code",q:"PARTIEL (récursif fourbe) — Écris int somme_chiffres(int n) qui renvoie la somme des chiffres de n (ex: 123 → 6).\nIndice : dernier chiffre = n%10, reste = n/10.",
+ model:"int somme_chiffres(int n){\n    if(n == 0)\n        return 0;\n    else\n        return (n%10) + somme_chiffres(n/10);\n}",hint:"Cas d'arrêt n==0 ; sinon (n%10) + somme_chiffres(n/10).",
+ skel:"int somme_chiffres(int n){\n    if( ... )                  // plus de chiffre\n        return ... ;\n    else\n        return ( ... % 10 ) + somme_chiffres( ... / 10 );\n}",
+ skel:"int somme_chiffres(int n){\n    if( ... )\n        return ... ;\n    else\n        return ( ... %10) + somme_chiffres( ... /10);\n}",
+ d:"Astuce : <code>n%10</code> donne le dernier chiffre, <code>n/10</code> enlève ce chiffre.\n<span class='step'>somme_chiffres(123) = 3 + somme_chiffres(12)</span><span class='step'>= 3 + (2 + somme_chiffres(1))</span><span class='step'>= 3 + 2 + (1 + somme_chiffres(0))</span><span class='step'>= 3 + 2 + 1 + 0 = 6</span>Le cas d'arrêt n==0 stoppe quand il ne reste plus de chiffre.",
+ criteria:[{label:"Signature int somme_chiffres(int n)",re:/int\s+somme_chiffres\s*\(\s*int\s+\w+\s*\)/i},{label:"Cas d'arrêt if(n==0) return 0",re:/if\s*\(\s*\w+\s*==\s*0\s*\)/},{label:"dernier chiffre n%10",re:/\w+\s*%\s*10/},{label:"appel récursif sur n/10",re:/somme_chiffres\s*\(\s*\w+\s*\/\s*10\s*\)/i}]},
+
+{cat:"partiel",type:"code",q:"PARTIEL (fichiers) — Écris le code qui compte le nombre de caractères d'un fichier déjà ouvert (FILE *f) et l'affiche.",
+ model:'int n = 0;\nint c = fgetc(f);\nwhile(c != EOF){\n    n++;\n    c = fgetc(f);\n}\nprintf("%d", n);\nfclose(f);',hint:"Compteur n, boucle de lecture fgetc jusqu'à EOF, n++ à chaque char.",
+ skel:'int n = ... ;            // compteur\nint c = fgetc(f);        // 1ere lecture\nwhile( ... != EOF ){\n    ... ;                // +1\n    c = ... ;            // relire\n}\nprintf("%d", n);\nfclose( ... );',
+ skel:'int n = ... ;          // compteur\nint c = fgetc(f);\nwhile( ... != EOF ){\n    ... ;              // n++\n    c = ... ;          // relire\n}\nprintf("%d", n);\nfclose( ... );',
+ d:"On combine la boucle de lecture fichier + un compteur :\n<span class='step'>n = 0 ; on lit le 1er caractère</span><span class='step'>tant que c != EOF : on incrémente n et on relit</span><span class='step'>à la fin on affiche n et on ferme avec fclose</span>⚠️ Ne pas oublier le 2e fgetc dans la boucle (sinon boucle infinie) et fclose à la fin.",
+ criteria:[{label:"Compteur n = 0",re:/\w+\s*=\s*0/},{label:"c = fgetc(f)",re:/=\s*fgetc\s*\(/i},{label:"while(c != EOF)",re:/while\s*\(\s*\w+\s*!=\s*EOF\s*\)/i},{label:"n++ (incrément)",re:/\+\+/},{label:"relecture (2e fgetc)",re:/fgetc[\s\S]*fgetc/i},{label:"fclose(f)",re:/fclose\s*\(/i}]},
+
+{cat:"partiel",type:"mcq",code:"int mystere(int t[], int n){\n  int s = 0;\n  for(int i=0;i<n;i++)\n    if(t[i] > 0) s++;\n  return s;\n}",q:"PARTIEL (comprendre) — Que renvoie cette fonction ?",opts:["Le nombre d'éléments strictement POSITIFS","La somme des éléments","Le maximum","Le nombre d'éléments"],a:0,exp:"s compte les t[i]>0.",hint:"Que teste le if, et que fait s++ ?",
+ d:"Décodage brique par brique :\n<span class='step'>s = 0 : un compteur</span><span class='step'>pour chaque élément, SI t[i] > 0 alors s++</span><span class='step'>donc s = nombre d'éléments strictement positifs</span>Réflexe 'comprendre du code' : repère le compteur (s) + la condition (t[i]>0) → tu déduis ce qu'il compte."},
+
+{cat:"partiel",type:"mcq",code:"void f(int t[], int n){\n  for(int i=0;i<n/2;i++){\n    int tmp=t[i];\n    t[i]=t[n-1-i];\n    t[n-1-i]=tmp;\n  }\n}",q:"PARTIEL (comprendre) — Que fait cette fonction ?",opts:["Elle INVERSE (renverse) le tableau","Elle trie le tableau","Elle met tout à 0","Elle copie le tableau"],a:0,exp:"Échange t[i] avec son symétrique t[n-1-i].",hint:"Elle échange le 1er avec le dernier, le 2e avec l'avant-dernier...",
+ d:"Elle échange chaque élément avec son SYMÉTRIQUE :\n<span class='step'>t[0] ↔ t[n-1] (premier et dernier)</span><span class='step'>t[1] ↔ t[n-2], etc.</span><span class='step'>la boucle s'arrête au milieu (i < n/2) sinon on ré-inverserait</span>→ le tableau est RENVERSÉ. (tmp = variable temporaire pour l'échange, comme dans echange)."},
+
+{cat:"partiel",type:"mcq",code:"int t[]={10,20,30};\nint *p = t;",q:"PARTIEL (pointeurs) — Que vaut *(p+1) ?",opts:["20","10","30","l'adresse de t[1]"],a:0,exp:"p pointe sur t[0] ; p+1 → t[1] ; *(p+1)=20.",hint:"p pointe sur le 1er élément ; +1 avance d'une case.",
+ d:"Un tableau = pointeur sur son 1er élément, donc <code>p = t</code> pointe sur t[0].\n<span class='step'>p   → t[0] = 10</span><span class='step'>p+1 → t[1] (case suivante)</span><span class='step'>*(p+1) = valeur de t[1] = <b>20</b></span>C'est l'arithmétique des pointeurs : p+i pointe sur t[i], donc *(p+i) == t[i]."},
+
+{cat:"partiel",type:"mcq",code:"int f(int a, int b){\n  if(b==0) return a;\n  return f(b, a%b);\n}",q:"PARTIEL (récursif fourbe) — Que calcule f(a,b) ?",opts:["Le PGCD de a et b (algorithme d'Euclide)","La somme a+b","Le produit a×b","Le maximum"],a:0,exp:"Euclide : pgcd(a,b)=pgcd(b, a%b), arrêt quand b=0.",hint:"Pense à a%b répété jusqu'à 0...",
+ d:"C'est l'algorithme d'EUCLIDE pour le PGCD :\n<span class='step'>pgcd(a,b) = pgcd(b, a%b)</span><span class='step'>cas d'arrêt : quand b==0, le pgcd est a</span><span class='step'>ex f(12,8) → f(8,4) → f(4,0) → renvoie 4</span>Type de question 'fourbe' : reconnaître un algo connu derrière une récursion. Le motif <code>a%b</code> qui se répète = Euclide."},
+
+/* ===== VAGUE 2 — diversification ===== */
+{cat:"recur",type:"mcq",code:"int f(int n){\n if(n==0) return 1;\n return 2*f(n-1);\n}",q:"f(3) renvoie ?",opts:["8","6","4","2"],a:0,exp:"2×2×2×1=8 (puissances de 2).",hint:"On multiplie par 2 à chaque appel.",
+ d:"On multiplie par 2 à chaque niveau jusqu'à f(0)=1 :\n<span class='step'>f(3)=2×f(2)</span><span class='step'>=2×2×f(1)</span><span class='step'>=2×2×2×f(0)=2×2×2×1</span>= <b>8</b> = 2³."},
+{cat:"recur",type:"mcq",code:"int f(int n){\n if(n==0) return 0;\n return 1+f(n-1);\n}",q:"Combien d'appels à f AU TOTAL pour f(3) ? (FOURBE)",opts:["4","3","6","1"],a:0,exp:"f(3),f(2),f(1),f(0) = 4 appels.",hint:"Compte chaque f appelé, y compris f(0).",
+ d:"On compte CHAQUE appel, le cas d'arrêt inclus :\n<span class='step'>f(3) → f(2) → f(1) → f(0)</span>Soit f(3), f(2), f(1) et f(0) = <b>4 appels</b>. Piège classique : ne pas oublier l'appel du cas d'arrêt f(0)."},
+{cat:"point",type:"mcq",code:"int t[]={5,6,7};\nint *p = t;",q:"Que vaut *t (ou *p) ?",opts:["5","l'adresse de t","7","6"],a:0,exp:"t pointe sur t[0]=5.",hint:"t = adresse du 1er élément ; * = sa valeur.",
+ d:"<code>t</code> est l'adresse du 1er élément. <code>*t</code> = la valeur à cette adresse = t[0] = <b>5</b>. (Et <code>*(t+2)</code> donnerait t[2]=7.)"},
+{cat:"fich",type:"mcq",q:"Pour ÉCRIRE du texte formaté dans un fichier f ?",opts:['fprintf(f, "%d", x)','printf("%d", x)','fgetc(f)','scanf("%d", f)'],a:0,exp:"fprintf écrit dans un fichier (comme printf mais vers f).",hint:"Comme printf, mais vers un fichier.",
+ d:"<code>fprintf(f, ...)</code> = comme printf mais la sortie va dans le fichier f (ouvert en \"w\" ou \"a\"). <code>printf</code> écrit à l'écran, pas dans un fichier. Pour 1 caractère : <code>fputc(c, f)</code>."},
+{cat:"fich",type:"mcq",code:'FILE *f = fopen("x.txt", "w");',q:'Le mode "w" fait quoi si le fichier existe déjà ?',opts:["Il ÉCRASE tout le contenu","Il ajoute à la fin","Il lit le contenu","Il provoque une erreur"],a:0,exp:'"w" écrase ; "a" (append) ajoute à la fin.',hint:"w = write depuis zéro.",
+ d:'Modes d\'écriture : <b>"w"</b> crée/ÉCRASE le fichier (contenu perdu !) · <b>"a"</b> (append) ajoute À LA FIN sans effacer · <b>"r"</b> lecture seule. Choisir "a" si on veut garder l\'existant.'},
+{cat:"struct",type:"mcq",code:"typedef struct{int x;int y;} Point;\nPoint tab[10];",q:"Mettre 5 dans le x du 3ème point ?",opts:["tab[2].x = 5;","tab[3].x = 5;","tab.x[2] = 5;","tab[2]->x = 5;"],a:0,exp:"3ème = indice 2 ; variable structure → point.",hint:"Indices de 0 ; tableau de structures = variable → le point.",
+ d:"Tableau de structures :\n<span class='step'>3ème élément → indice 2 (on compte de 0)</span><span class='step'>tab[2] est une VARIABLE structure → on utilise le point : tab[2].x</span>D'où <code>tab[2].x = 5;</code> (la flèche -> serait pour un pointeur)."},
+{cat:"comp",type:"mcq",code:"int f(int t[], int n){\n int c=0;\n for(int i=0;i<n;i++)\n   if(t[i]%2==0) c++;\n return c;\n}",q:"Que compte cette fonction ?",opts:["Le nombre d'éléments PAIRS","Le nombre d'impairs","La somme","Le max"],a:0,exp:"t[i]%2==0 → pair.",hint:"Que teste t[i]%2==0 ?",
+ d:"<code>t[i]%2==0</code> = le reste de la division par 2 est nul → le nombre est <b>PAIR</b>. La fonction compte donc les éléments pairs. (Pour les impairs ce serait %2==1 ou %2!=0.)"},
+{cat:"tab",type:"mcq",code:"int m[2][2]={{1,2},{3,4}};",q:"Que vaut m[1][0] ?",opts:["3","2","1","4"],a:0,exp:"Ligne 1 (2e ligne), colonne 0 = 3.",hint:"m[ligne][colonne], indices de 0.",
+ d:"m[i][j] = ligne i, colonne j (à partir de 0) :\n<span class='step'>ligne 1 = la 2ème ligne = {3,4}</span><span class='step'>colonne 0 = le 1er = <b>3</b></span>"},
+{cat:"base",type:"mcq",q:"En C, que vaut le caractère 'A' + 1 ?",opts:["'B' (le caractère suivant)","'A1'","2","erreur"],a:0,exp:"Un char = un code ; 'A'+1 = code de 'B'.",hint:"Un char est un nombre (code ASCII).",
+ d:"Un <code>char</code> est stocké comme un nombre (son code ASCII : 'A'=65). Donc <code>'A'+1</code> = 66 = code de <b>'B'</b>. C'est pour ça qu'on peut faire de l'arithmétique sur les caractères."},
+{cat:"debug",type:"mcq",code:"int t[5];\nfor(int i=0; i<=5; i++)\n  t[i]=0;",q:"Quel est le BUG ?",opts:["i<=5 dépasse : t[5] n'existe pas (indices 0 à 4)","Manque return","t doit être float","La boucle est inutile"],a:0,exp:"i<=5 → i atteint 5 → t[5] hors tableau.",hint:"Jusqu'où va i ? Quel est le dernier indice valide ?",
+ d:"Tableau de taille 5 → indices valides <b>0 à 4</b>. Mais <code>i&lt;=5</code> fait monter i jusqu'à 5 → <code>t[5]</code> écrit HORS du tableau (débordement). Correction : <code>i &lt; 5</code> (strictement). Erreur ultra-fréquente : confondre <code>&lt;</code> et <code>&lt;=</code>."},
+{cat:"malloc",type:"mcq",code:"int *t = malloc(3*sizeof(int));\n// ... utilisation ...",q:"Qu'a-t-on oublié à la fin ?",opts:["free(t); — libérer la mémoire","return t;","malloc(t);","fclose(t);"],a:0,exp:"Toute mémoire malloc doit être libérée par free.",hint:"L'opposé de malloc.",
+ d:"Chaque <code>malloc</code> doit avoir son <code>free</code> correspondant à la fin, sinon la mémoire reste réservée pour rien = <b>fuite mémoire</b>. Ici il manque <code>free(t);</code>."},
+{cat:"partiel",type:"code",q:"PARTIEL — Écris int pair(int n) qui renvoie 1 si n est pair, 0 sinon.",
+ model:"int pair(int n){\n    if(n % 2 == 0)\n        return 1;\n    else\n        return 0;\n}",hint:"Pair = reste de la division par 2 nul (n%2==0).",
+ skel:"int pair(int n){\n    if( ... % 2 == 0 )\n        return ... ;\n    else\n        return ... ;\n}",
+ d:"Un nombre est pair si son reste modulo 2 vaut 0.\n<span class='step'>n%2==0 → pair → return 1</span><span class='step'>sinon → impair → return 0</span>",
+ criteria:[{label:"Signature int pair(int n)",re:/int\s+pair\s*\(\s*int\s+\w+\s*\)/i},{label:"Test n % 2 == 0",re:/\w+\s*%\s*2\s*==\s*0/},{label:"return 1",re:/return\s+1/},{label:"return 0",re:/return\s+0/}]},
+
+/* ===== VAGUE 3 — calquée sur ses VRAIS TD (CAT) ===== */
+{cat:"partiel",type:"code",src:"reel",q:"TD réel — Écris int minimum(int *tab, int taille) qui renvoie la plus petite valeur du tableau.",
+ model:"int minimum(int *tab, int taille){\n    int mini = tab[0];\n    for(int i=1; i<taille; i++){\n        if(tab[i] < mini)\n            mini = tab[i];\n    }\n    return mini;\n}",hint:"Comme maximum mais avec <.",
+ skel:"int minimum(int *tab, int taille){\n    int mini = ... ;\n    for(int i=1; i< ... ; i++){\n        if( ... < mini )\n            mini = ... ;\n    }\n    return ... ;\n}",
+ d:"Même schéma que le maximum, mais on garde le plus PETIT :\n<span class='step'>mini = tab[0] (on part du 1er)</span><span class='step'>si tab[i] < mini → on met à jour</span><span class='step'>return mini</span>",
+ criteria:[{label:"Signature int minimum(int *tab, int taille)",re:/int\s+minimum\s*\(\s*int\s*\*?\s*\w+\s*(\[\s*\])?\s*,\s*int\s+\w+\s*\)/i},{label:"Init avec tab[0]",re:/=\s*\w+\s*\[\s*0\s*\]/},{label:"Comparaison <",re:/<\s*\w+/},{label:"return",re:/return\s+\w+/}]},
+
+{cat:"partiel",type:"code",src:"reel",q:"TD réel — Écris int recherche(int *tab, int taille, int v) : renvoie l'indice de la 1ère occurrence de v, ou -1 si absent.",
+ model:"int recherche(int *tab, int taille, int v){\n    for(int i=0; i<taille; i++){\n        if(tab[i] == v)\n            return i;\n    }\n    return -1;\n}",hint:"Dès que tab[i]==v → return i ; si rien trouvé → return -1 à la fin.",
+ skel:"int recherche(int *tab, int taille, int v){\n    for(int i=0; i< ... ; i++){\n        if( ... == ... )\n            return ... ;   // l'indice\n    }\n    return ... ;          // pas trouve\n}",
+ d:"Recherche d'occurrence :\n<span class='step'>on parcourt ; dès que tab[i]==v on renvoie i IMMÉDIATEMENT</span><span class='step'>si la boucle finit sans trouver → return -1</span>Piège classique : ne pas oublier le return -1 APRÈS la boucle.",
+ criteria:[{label:"Boucle for",re:/for\s*\(/},{label:"if(tab[i] == v)",re:/if\s*\(\s*\w+\s*\[\s*\w+\s*\]\s*==\s*\w+/i},{label:"return i (dans la boucle)",re:/return\s+\w+\s*;/},{label:"return -1 (à la fin)",re:/return\s*-\s*1/}]},
+
+{cat:"partiel",type:"code",src:"reel",q:"TD réel — Écris int croissant(int *tab, int taille) : renvoie 1 si le tableau est croissant (ou stable), 0 sinon.",
+ model:"int croissant(int *tab, int taille){\n    for(int i=0; i<taille-1; i++){\n        if(tab[i] > tab[i+1])\n            return 0;\n    }\n    return 1;\n}",hint:"Si une paire t[i] > t[i+1] → pas croissant → return 0 ; sinon return 1.",
+ skel:"int croissant(int *tab, int taille){\n    for(int i=0; i< ... -1; i++){\n        if( ... > ... )\n            return 0;\n    }\n    return 1;\n}",
+ d:"Schéma du test 'propriété sur tout le tableau' :\n<span class='step'>on compare chaque paire voisine t[i] et t[i+1]</span><span class='step'>dès qu'une paire casse l'ordre (t[i] > t[i+1]) → return 0</span><span class='step'>si on survit à toute la boucle → return 1</span>⚠️ boucle jusqu'à taille-1 (on lit i+1).",
+ criteria:[{label:"Boucle for i<taille-1",re:/for\s*\([^;]*;\s*\w+\s*<\s*\w+\s*-\s*1/i},{label:"if(tab[i] > tab[i+1])",re:/\w+\s*\[\s*\w+\s*\]\s*>\s*\w+\s*\[\s*\w+\s*\+\s*1\s*\]/i},{label:"return 0",re:/return\s+0/},{label:"return 1",re:/return\s+1/}]},
+
+{cat:"partiel",type:"code",src:"reel",q:"TD réel (pointeurs) — Écris void swap(int *a, int *b) qui échange les valeurs pointées.",
+ model:"void swap(int *a, int *b){\n    int tmp = *a;\n    *a = *b;\n    *b = tmp;\n}",hint:"Variable temporaire + on travaille sur *a et *b.",
+ skel:"void swap(int *a, int *b){\n    int tmp = ... ;\n    *a = ... ;\n    *b = ... ;\n}",
+ d:"Le classique du swap par pointeurs (vu dans ton TD) :\n<span class='step'>tmp = *a (on sauve la valeur de a)</span><span class='step'>*a = *b</span><span class='step'>*b = tmp</span>On manipule les *a / *b → l'échange est visible depuis l'extérieur. Appel : swap(&x, &y).",
+ criteria:[{label:"Signature void swap(int *a, int *b)",re:/void\s+swap\s*\(\s*int\s*\*\s*\w+\s*,\s*int\s*\*\s*\w+\s*\)/i},{label:"tmp = *a",re:/\w+\s*=\s*\*\s*a/i},{label:"*a = *b",re:/\*\s*a\s*=\s*\*\s*b/i},{label:"*b = tmp",re:/\*\s*b\s*=\s*\w+/i}]},
+
+{cat:"partiel",type:"code",src:"reel",q:"TD réel (récursif) — Écris int puissance(int x, int n) RÉCURSIVE : x^n (x^0=1, x^n=x·x^(n-1)).",
+ model:"int puissance(int x, int n){\n    if(n==0)\n        return 1;\n    else\n        return x * puissance(x, n-1);\n}",hint:"Arrêt n==0 → 1 ; sinon x * puissance(x, n-1).",
+ skel:"int puissance(int x, int n){\n    if( ... )\n        return ... ;\n    else\n        return ... * puissance(x, ... );\n}",
+ d:"Puissance récursive (ton TD) :\n<span class='step'>puissance(2,3) = 2 * puissance(2,2)</span><span class='step'>= 2*2*puissance(2,1) = 2*2*2*puissance(2,0)</span><span class='step'>= 2*2*2*1 = 8</span>Cas d'arrêt x^0 = 1.",
+ criteria:[{label:"Signature int puissance(int x, int n)",re:/int\s+puissance\s*\(\s*int\s+\w+\s*,\s*int\s+\w+\s*\)/i},{label:"Cas d'arrêt n==0 → return 1",re:/if\s*\(\s*\w+\s*==\s*0\s*\)/},{label:"return 1",re:/return\s+1/},{label:"x * puissance(x, n-1)",re:/\w+\s*\*\s*puissance\s*\(\s*\w+\s*,\s*\w+\s*-\s*1\s*\)/i}]},
+
+{cat:"partiel",type:"code",src:"reel",q:"TD réel (récursif) — Écris int pgcd(int a, int b) : PGCD(a,0)=a et PGCD(a,b)=PGCD(b, a%b).",
+ model:"int pgcd(int a, int b){\n    if(b==0)\n        return a;\n    else\n        return pgcd(b, a%b);\n}",hint:"Arrêt b==0 → a ; sinon pgcd(b, a%b).",
+ skel:"int pgcd(int a, int b){\n    if( ... == 0 )\n        return ... ;\n    else\n        return pgcd( ... , ... % ... );\n}",
+ d:"Algorithme d'Euclide (ton TD) :\n<span class='step'>pgcd(12,8) = pgcd(8, 12%8) = pgcd(8,4)</span><span class='step'>= pgcd(4, 8%4) = pgcd(4,0)</span><span class='step'>b==0 → return 4</span>",
+ criteria:[{label:"Signature int pgcd(int a, int b)",re:/int\s+pgcd\s*\(\s*int\s+\w+\s*,\s*int\s+\w+\s*\)/i},{label:"Cas d'arrêt if(b==0) return a",re:/if\s*\(\s*\w+\s*==\s*0\s*\)/},{label:"appel pgcd(b, a%b)",re:/pgcd\s*\(\s*\w+\s*,\s*\w+\s*%\s*\w+\s*\)/i}]},
+
+{cat:"partiel",type:"mcq",src:"reel",code:"int i, j, *ip;\nip = &i;\ni = 22;\nj = *ip;\n*ip = 17;",q:"TD réel (pointeurs) — Que valent i et j à la fin ?",opts:["i = 17, j = 22","i = 22, j = 17","i = 17, j = 17","i = 22, j = 22"],a:0,exp:"j prend 22 (copie) ; *ip=17 change i.",hint:"ip pointe sur i. Suis chaque ligne dans l'ordre.",
+ d:"On suit ligne par ligne :\n<span class='step'>ip = &i → ip pointe sur i</span><span class='step'>i = 22 → i vaut 22</span><span class='step'>j = *ip → j prend la valeur pointée = 22 (COPIE, j est indépendant)</span><span class='step'>*ip = 17 → on change i via ip → i = 17 (mais j reste 22 !)</span>→ <b>i=17, j=22</b>. Clé : j a copié la valeur, il ne suit pas les changements de i."},
+
+{cat:"partiel",type:"mcq",src:"reel",code:"int tab[]={5,15,34,54,14,2,52,72};\n//  indices: 0  1  2  3  4 5  6  7\nint *p=&tab[1], *q=&tab[5];",q:"TD réel (pointeurs) — Que vaut *(p+3) ?",opts:["14","54","34","2"],a:0,exp:"p pointe sur tab[1] → p+3 pointe sur tab[4] = 14.",hint:"p pointe sur tab[1]. p+3 pointe sur tab[1+3] = tab[4].",
+ d:"Arithmétique des pointeurs :\n<span class='step'>p = &tab[1] → p pointe sur l'indice 1</span><span class='step'>p+3 pointe sur l'indice 1+3 = 4</span><span class='step'>tab[4] = 14</span>→ *(p+3) = <b>14</b>. Règle : p+k pointe sur tab[(indice de p) + k]."},
+
+{cat:"partiel",type:"mcq",src:"reel",code:"void mystere(int *a, int *b){\n  *a = *a - *b;\n  *b = *a + *b;\n  *a = *b - *a;\n}\nint e1=5, e2=7;\nmystere(&e2, &e1);\nprintf(\"%d %d\", e1, e2);",q:"TD réel — Qu'affiche ce programme ?",opts:["7 5","5 7","2 5","12 7"],a:0,exp:"mystere ÉCHANGE les deux valeurs → e1 et e2 sont permutés.",hint:"Déroule avec a=&e2 (7) et b=&e1 (5)... c'est un échange déguisé.",
+ d:"mystere échange les valeurs (swap sans variable temporaire !). Avec a→e2=7, b→e1=5 :\n<span class='step'>*a = 7-5 = 2 (e2=2)</span><span class='step'>*b = 2+5 = 7 (e1=7)</span><span class='step'>*a = 7-2 = 5 (e2=5)</span>→ e1=7, e2=5 → affiche <b>7 5</b>. C'est un échange : e1 et e2 ont été permutés."},
+
+/* ===== VAGUE 4 — FICHIERS + écriture de code (tes points faibles) ===== */
+{cat:"fich",type:"mcq",q:"Que renvoie fopen si l'ouverture ÉCHOUE ?",opts:["NULL","0","EOF","-1"],a:0,exp:"fopen renvoie NULL en cas d'échec → toujours tester if(f==NULL).",hint:"La 'valeur vide' d'un pointeur.",
+ d:"fopen renvoie un <code>FILE*</code> (pointeur). Si l'ouverture échoue (fichier absent, droits...), il renvoie <b>NULL</b>. Bonne pratique : <code>if(f==NULL){ ... erreur ... }</code> avant de lire."},
+{cat:"fich",type:"mcq",code:"fputc('A', f);",q:"Que fait fputc('A', f) ?",opts:["Écrit le caractère 'A' dans le fichier f","Lit un caractère","Ferme f","Crée le fichier"],a:0,exp:"fputc ÉCRIT un caractère dans le fichier (l'inverse de fgetc).",hint:"put = écrire.",
+ d:"<code>fputc(c, f)</code> écrit le caractère c dans le fichier f. C'est l'inverse de <code>fgetc</code> (qui lit). Pour écrire du texte formaté : <code>fprintf(f, \"%d\", x)</code>."},
+{cat:"fich",type:"code",src:"reel",q:"TD réel — Écris void affichage_fichier(char *nom) : ouvre le fichier, affiche tout son contenu avec fgetc, le ferme.",
+ model:'void affichage_fichier(char *nom){\n    FILE *f = fopen(nom, "r");\n    int c = fgetc(f);\n    while(c != EOF){\n        printf("%c", c);\n        c = fgetc(f);\n    }\n    fclose(f);\n}',hint:"fopen(nom,\"r\") → boucle fgetc jusqu'à EOF → fclose.",
+ skel:'void affichage_fichier(char *nom){\n    FILE *f = fopen( ... , "r");\n    int c = fgetc(f);\n    while( ... != EOF ){\n        printf("%c", ... );\n        c = ... ;\n    }\n    fclose( ... );\n}',
+ d:"Le schéma UNIVERSEL de lecture de fichier :\n<span class='step'>fopen(nom, \"r\") → ouvre en lecture</span><span class='step'>c = fgetc(f) → lit le 1er caractère</span><span class='step'>while(c != EOF) → tant qu'on n'est pas au bout : afficher + relire</span><span class='step'>fclose(f) → fermer</span>⚠️ ne pas oublier le 2e fgetc dans la boucle + le fclose.",
+ criteria:[{label:'fopen(nom, "r")',re:/fopen\s*\(\s*\w+\s*,\s*"r"\s*\)/i},{label:"c = fgetc(f)",re:/=\s*fgetc\s*\(/i},{label:"while(c != EOF)",re:/while\s*\(\s*\w+\s*!=\s*EOF\s*\)/i},{label:"printf",re:/printf/i},{label:"2e fgetc (relecture)",re:/fgetc[\s\S]*fgetc/i},{label:"fclose",re:/fclose/i}]},
+{cat:"fich",type:"code",src:"reel",q:"TD réel — Écris void ecriture_simple() : crée 'exemple.txt' et écris dedans le message « Vive la MIAGE! ».",
+ model:'void ecriture_simple(){\n    FILE *f = fopen("exemple.txt", "w");\n    fprintf(f, "Vive la MIAGE!");\n    fclose(f);\n}',hint:"fopen en mode \"w\" → fprintf → fclose.",
+ skel:'void ecriture_simple(){\n    FILE *f = fopen( ... , "w");\n    fprintf( ... , "Vive la MIAGE!");\n    fclose( ... );\n}',
+ d:"Le schéma d'ÉCRITURE dans un fichier :\n<span class='step'>fopen(\"exemple.txt\", \"w\") → ouvre en écriture (crée/écrase)</span><span class='step'>fprintf(f, \"...\") → écrit le texte</span><span class='step'>fclose(f) → ferme</span>(on peut aussi écrire avec fputc ou fputs).",
+ criteria:[{label:'fopen(..., "w")',re:/fopen\s*\(\s*"[^"]*"\s*,\s*"w"\s*\)/i},{label:"écriture (fprintf/fputs/fputc)",re:/fprintf|fputs|fputc/i},{label:"fclose",re:/fclose/i}]},
+{cat:"fich",type:"code",q:"Écris le code qui compte le nombre de LIGNES d'un fichier ouvert (FILE *f) — indice : compter les '\\n'.",
+ model:"int n = 0;\nint c = fgetc(f);\nwhile(c != EOF){\n    if(c == '\\n')\n        n++;\n    c = fgetc(f);\n}\nfclose(f);",hint:"Même boucle que la lecture, mais on compte les retours à la ligne.",
+ skel:"int n = 0;\nint c = fgetc(f);\nwhile( ... != EOF ){\n    if( ... == '\\n')\n        n++;\n    c = fgetc(f);\n}\nfclose(f);",
+ d:"On réutilise la boucle de lecture + un compteur :\n<span class='step'>à chaque caractère, si c'est un '\\n' (retour ligne) → n++</span><span class='step'>à la fin, n = nombre de lignes</span>",
+ criteria:[{label:"compteur n=0",re:/\w+\s*=\s*0/},{label:"boucle fgetc/while EOF",re:/while\s*\(\s*\w+\s*!=\s*EOF/i},{label:"test du '\\n'",re:/==\s*'\\n'/},{label:"incrément",re:/\+\+/},{label:"fclose",re:/fclose/i}]},
+
+{cat:"partiel",type:"code",src:"reel",q:"TD réel (récursif) — Écris int factorielle(int n) RÉCURSIVE (1!=1, n!=n·(n-1)!).",
+ model:"int factorielle(int n){\n    if(n<=1)\n        return 1;\n    else\n        return n * factorielle(n-1);\n}",hint:"Arrêt n<=1 → 1 ; sinon n * factorielle(n-1).",
+ skel:"int factorielle(int n){\n    if( ... )\n        return 1;\n    else\n        return ... * factorielle( ... );\n}",
+ d:"Factorielle récursive (ton TD) :\n<span class='step'>factorielle(4) = 4 * factorielle(3) = 4*3*factorielle(2)...</span><span class='step'>= 4*3*2*1 = 24</span>Cas d'arrêt : n<=1 → 1.",
+ criteria:[{label:"int factorielle(int n)",re:/int\s+factorielle\s*\(\s*int\s+\w+\s*\)/i},{label:"cas d'arrêt (n<=1 ou n==1)",re:/if\s*\(\s*\w+\s*(<=\s*1|==\s*1|==\s*0)/},{label:"return 1",re:/return\s+1/},{label:"n * factorielle(n-1)",re:/\w+\s*\*\s*factorielle\s*\(\s*\w+\s*-\s*1\s*\)/i}]},
+{cat:"partiel",type:"code",src:"reel",q:"TD réel (récursif) — Écris int fibonacci(int n) (U0=0, U1=1, Un=Un-1+Un-2).",
+ model:"int fibonacci(int n){\n    if(n < 2)\n        return n;\n    else\n        return fibonacci(n-1) + fibonacci(n-2);\n}",hint:"Arrêt n<2 → n (couvre fib(0)=0 et fib(1)=1) ; sinon fib(n-1)+fib(n-2).",
+ skel:"int fibonacci(int n){\n    if(n < 2)\n        return ... ;\n    else\n        return fibonacci( ... ) + fibonacci( ... );\n}",
+ d:"Fibonacci récursif :\n<span class='step'>cas d'arrêt n<2 → return n (gère fib(0)=0 ET fib(1)=1 d'un coup)</span><span class='step'>sinon fib(n-1)+fib(n-2)</span>Astuce : <code>if(n<2) return n;</code> est plus court que deux if séparés.",
+ criteria:[{label:"int fibonacci(int n)",re:/int\s+fibonacci\s*\(\s*int\s+\w+\s*\)/i},{label:"cas d'arrêt n<2 (ou n<=1)",re:/if\s*\(\s*\w+\s*<\s*2|<=\s*1/},{label:"fibonacci(n-1) + fibonacci(n-2)",re:/fibonacci\s*\(\s*\w+\s*-\s*1\s*\)\s*\+\s*fibonacci\s*\(\s*\w+\s*-\s*2\s*\)/i}]},
+{cat:"partiel",type:"code",src:"reel",q:"TD réel — Écris int somme_entiers(int a, int b) qui renvoie la somme (sans rien afficher).",
+ model:"int somme_entiers(int a, int b){\n    return a + b;\n}",hint:"Juste return a+b ; (pas de printf).",
+ skel:"int somme_entiers(int a, int b){\n    return ... ;\n}",
+ d:"La plus simple : une fonction qui RENVOIE (return) sans afficher.\n<span class='step'>return a + b;</span>⚠️ Ne PAS faire printf : l'énoncé interdit l'affichage, il veut une valeur retournée.",
+ criteria:[{label:"int somme_entiers(int a, int b)",re:/int\s+somme_entiers\s*\(\s*int\s+\w+\s*,\s*int\s+\w+\s*\)/i},{label:"return a + b",re:/return\s+\w+\s*\+\s*\w+/i}]},
+{cat:"partiel",type:"code",src:"reel",q:"TD réel — Écris int tableau_constant(int *tab, int taille) : 1 si toutes les valeurs sont égales, 0 sinon.",
+ model:"int tableau_constant(int *tab, int taille){\n    for(int i=1; i<taille; i++){\n        if(tab[i] != tab[0])\n            return 0;\n    }\n    return 1;\n}",hint:"Compare chaque élément à tab[0] ; si un diffère → return 0 ; sinon 1.",
+ skel:"int tableau_constant(int *tab, int taille){\n    for(int i=1; i< ... ; i++){\n        if( ... != tab[0] )\n            return 0;\n    }\n    return 1;\n}",
+ d:"Test 'toutes les valeurs égales' :\n<span class='step'>on compare chaque tab[i] au premier tab[0]</span><span class='step'>dès qu'un diffère → return 0</span><span class='step'>si tout est pareil → return 1</span>",
+ criteria:[{label:"boucle for",re:/for\s*\(/},{label:"comparaison à tab[0]",re:/!=\s*\w+\s*\[\s*0\s*\]/},{label:"return 0",re:/return\s+0/},{label:"return 1",re:/return\s+1/}]},
+{cat:"malloc",type:"code",src:"reel",q:"TD réel — Écris int* allocation1(int taille) : alloue dynamiquement un tableau de 'taille' entiers et renvoie son adresse.",
+ model:"int* allocation1(int taille){\n    int *tab = malloc(taille * sizeof(int));\n    return tab;\n}",hint:"malloc(taille * sizeof(int)) → return le pointeur.",
+ skel:"int* allocation1(int taille){\n    int *tab = malloc( ... * sizeof(int) );\n    return ... ;\n}",
+ d:"Allocation dynamique d'un tableau :\n<span class='step'>malloc(taille * sizeof(int)) → réserve la place pour 'taille' entiers</span><span class='step'>return tab → on renvoie l'adresse du 1er élément</span>(plus tard : free(tab) pour libérer).",
+ criteria:[{label:"int* allocation1(int taille)",re:/int\s*\*\s*allocation1\s*\(\s*int\s+\w+\s*\)/i},{label:"malloc(taille * sizeof(int))",re:/malloc\s*\(\s*\w+\s*\*\s*sizeof\s*\(\s*int\s*\)\s*\)/i},{label:"return",re:/return\s+\w+/}]},
+{cat:"struct",type:"mcq",src:"reel",code:"typedef struct{\n  int numerateur;\n  int denominateur;\n} rationnel;\nrationnel r;",q:"TD réel — Comment mettre 3 dans le numérateur de r ?",opts:["r.numerateur = 3;","r->numerateur = 3;","numerateur.r = 3;","r[numerateur] = 3;"],a:0,exp:"r est une VARIABLE structure → on utilise le point.",hint:"Variable structure → le point.",
+ d:"r est une variable de type rationnel (pas un pointeur) → accès avec le POINT :\n<span class='step'>r.numerateur = 3;</span>La flèche -> serait pour un pointeur (rationnel *p → p->numerateur)."},
+
+];
+
+/* ===================== ÉTAT ===================== */
+const CATS=[{id:"all",l:"🎯 Tout"},{id:"exam",l:"⏱️ Examen blanc",exam:true},{id:"review",l:"🔁 Mes erreurs",review:true},
+{id:"stats",l:"📊 Stats",stats:true},{id:"fiches",l:"📑 Fiches",fiche:true},{id:"base",l:"⚙️ Bases C"},{id:"cours",l:"📘 Erreurs C"},
+{id:"recur",l:"🔁 Récursivité"},{id:"comp",l:"🧩 Lire/Compléter"},{id:"tab",l:"🔢 Tableaux/2D"},
+{id:"point",l:"📍 Pointeurs"},{id:"malloc",l:"💾 malloc"},{id:"fich",l:"📂 Fichiers"},
+{id:"struct",l:"🏗️ Structures"},{id:"debug",l:"🐞 Trouve le bug"},{id:"partiel",l:"🎓 Type partiel"}];
+const RANKS=[[0,"Bleu"],[60,"Jaune"],[140,"Orange"],[240,"Marron"],[360,"Noir 🥋"],[520,"Takamura 🔥"]];
+const TAGN={base:"Bases C",cours:"Erreurs C",recur:"Récursivité",comp:"Lire/Compléter",tab:"Tableaux/2D",point:"Pointeurs",malloc:"malloc",fich:"Fichiers",struct:"Structures",debug:"Trouve le bug",partiel:"Type partiel"};
+Q.forEach((q,i)=>q.id=i);
+
+let curCat="all",list=[],idx=0,score=0,answered=0,streak=0,xp=0,hintUsed=false,curItem=null,sessionLog=[],answers={};
+let examMode=false,examTimer=null,examLeft=0;
+let wrong=new Set(),seen=new Set(),bestStreak=0;
+
+/* persistance */
+function load(){try{xp=+localStorage.getItem("dojoc_xp")||0;bestStreak=+localStorage.getItem("dojoc_best")||0;
+  wrong=new Set(JSON.parse(localStorage.getItem("dojoc_wrong")||"[]"));
+  seen=new Set(JSON.parse(localStorage.getItem("dojoc_seen")||"[]"));
+  if(localStorage.getItem("dojoc_theme")==="light")document.body.classList.add("light"),$("theme").textContent="☀️";}catch(e){}}
+function save(){try{localStorage.setItem("dojoc_xp",xp);localStorage.setItem("dojoc_best",bestStreak);
+  localStorage.setItem("dojoc_wrong",JSON.stringify([...wrong]));
+  localStorage.setItem("dojoc_seen",JSON.stringify([...seen]));}catch(e){}}
+function exportProg(){
+  const data={xp,bestStreak,wrong:[...wrong],seen:[...seen],date:new Date().toISOString()};
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);
+  a.download="progression_infoS2.json";document.body.appendChild(a);a.click();a.remove();
+  toast("📤 Progression exportée");
+}
+function importProg(input){
+  const f=input.files&&input.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{try{const d=JSON.parse(r.result);
+    xp=+d.xp||0;bestStreak=+d.bestStreak||0;wrong=new Set(d.wrong||[]);seen=new Set(d.seen||[]);
+    save();toast("✅ Progression importée !");renderStats();
+  }catch(e){alert("Fichier invalide.")}};
+  r.readAsText(f);
+}
+
+const $=id=>document.getElementById(id);
+const esc=s=>(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
+const rankFor=x=>{let r="Bleu";for(const[t,n]of RANKS)if(x>=t)r=n;return r};
+
+/* coloration syntaxique C */
+function hl(code){
+  let s=esc(code);const store=[];const Z=String.fromCharCode(0);
+  const keep=re=>{s=s.replace(re,m=>{store.push(m);return Z+"PH"+(store.length-1)+Z})};
+  keep(/\/\/[^\n]*/g);keep(/"[^"]*"/g);keep(/'[^']*'/g);
+  s=s.replace(/\b(int|float|double|char|void|struct|typedef|const|unsigned|long|short|FILE)\b/g,'<span class="c-typ">$1</span>');
+  s=s.replace(/\b(return|if|else|while|for|do|switch|case|break|continue|sizeof)\b/g,'<span class="c-kw">$1</span>');
+  s=s.replace(/\b(printf|scanf|malloc|free|fopen|fclose|fgetc|fputc|fprintf|feof|fabs|strlen)\b/g,'<span class="c-fn">$1</span>');
+  s=s.replace(/\b(NULL|EOF)\b/g,'<span class="c-cst">$1</span>');
+  s=s.replace(/\b(\d+\.?\d*)\b/g,'<span class="c-num">$1</span>');
+  s=s.replace(new RegExp(Z+"PH(\\d+)"+Z,"g"),(m,i)=>{const t=store[+i];
+    const cls=t.startsWith("//")?"c-com":"c-str";return '<span class="'+cls+'">'+t+'</span>';});
+  return s;
+}
+
+function detailBox(it){
+  const d=it.d||it.exp||"";if(!d)return"";
+  return `<div class="detbox"><b>📖 Ce qui se passe :</b>\n${d}</div>`;
+}
+function renderTrous(it,past){
+  const parts=it.code.split(/\.\.\.(\d+)\.\.\./);
+  let html="";
+  for(let i=0;i<parts.length;i++){
+    if(i%2===0){ html+=hl(parts[i]); }
+    else{
+      const n=parts[i]; let v="",dis="";
+      if(past&&past.vals){ v=past.vals[n]||""; dis=" disabled"; }
+      html+=`<input class="bk" data-n="${n}" value="${esc(v).replace(/"/g,'&quot;')}"${dis} autocomplete="off" spellcheck="false">`;
+    }
+  }
+  return `<pre class="trous">${html}</pre>`;
+}
+function buildCats(){
+  const c=$("cats");c.innerHTML="";
+  CATS.forEach(cat=>{const b=document.createElement("div");
+    let extra=cat.fiche?" fiche":cat.exam?" exam":cat.review?" review":cat.stats?" review":"";
+    b.className="cat"+extra+(cat.id===curCat?" active":"");
+    let lbl=cat.l;if(cat.id==="review")lbl+=` (${wrong.size})`;
+    b.textContent=lbl;b.onclick=()=>{curCat=cat.id;start()};c.appendChild(b)});
+}
+function buildExam(){
+  // composition variée : cours, récursion, complétion, pointeurs, compréhension
+  const plan={cours:2,recur:3,comp:2,point:2,fich:1,malloc:1,struct:1,tab:1,debug:1,partiel:1};
+  let sel=[];
+  for(const c in plan){const pool=shuffle(Q.filter(q=>q.cat===c));sel=sel.concat(pool.slice(0,plan[c]));}
+  if(sel.length<15){const rest=shuffle(Q.filter(q=>sel.indexOf(q)<0));sel=sel.concat(rest.slice(0,15-sel.length));}
+  return shuffle(sel).slice(0,15);
+}
+function stopExam(){if(examTimer){clearInterval(examTimer);examTimer=null}examMode=false}
+function start(){
+  stopExam();sessionLog=[];answers={};buildCats();updateHud();
+  if(curCat==="stats")return renderStats();
+  if(curCat==="fiches")return renderFiches();
+  if(curCat==="review"){
+    list=Q.filter(q=>wrong.has(q.id));shuffle(list);
+    if(!list.length){$("zone").innerHTML=`<div class="card done"><h2>🎉</h2><p>Aucune erreur en mémoire — bravo !</p><p class="small">Tes erreurs s'enregistrent ici automatiquement pour que tu les rejoues.</p><button class="btn" onclick="curCat='all';start()">🎯 S'entraîner</button></div>`;
+      $("counter").textContent="Mes erreurs";$("acc").textContent="0 à revoir";return}
+    idx=0;score=0;answered=0;streak=0;return render();
+  }
+  if(curCat==="exam"){
+    examMode=true;list=buildExam();idx=0;score=0;answered=0;streak=0;
+    examLeft=15*60;examTimer=setInterval(tick,1000);return render();
+  }
+  list=curCat==="all"?Q.slice():Q.filter(x=>x.cat===curCat);shuffle(list);
+  idx=0;score=0;answered=0;streak=0;render();
+}
+function tick(){examLeft--;const m=(examLeft/60|0),s=examLeft%60;
+  const el=$("timer");if(el){el.textContent=`⏱️ ${m}:${s<10?"0":""}${s}`;el.classList.toggle("warn",examLeft<=60)}
+  if(examLeft<=0){stopExam();idx=list.length;finish()}}
+function updateHud(){
+  $("hScore").innerHTML=`<b>${score}</b> / ${answered}`;
+  $("hErr").textContent=answered-score;
+  $("hStreak").textContent=streak;$("hXp").textContent=xp;$("hRank").textContent=rankFor(xp);
+  $("prog").style.width=(list.length?idx/list.length*100:0)+"%";
+  $("counter").textContent=list.length?`Question ${Math.min(idx+1,list.length)} / ${list.length}`:"—";
+  if(examMode){const m=(examLeft/60|0),s=examLeft%60;$("acc").innerHTML=`<span id="timer">⏱️ ${m}:${s<10?"0":""}${s}</span>`;}
+  else $("acc").textContent=answered?`Précision : ${Math.round(score/answered*100)}%`:"Précision : —";
+}
+function toast(t){const e=$("toast");e.textContent=t;e.classList.add("show");setTimeout(()=>e.classList.remove("show"),1100)}
+function record(ok){
+  if(!curItem)return;
+  seen.add(curItem.id);
+  if(ok)wrong.delete(curItem.id);else wrong.add(curItem.id);
+  save();
+}
+function gain(ok){
+  answered++;record(ok);
+  if(curItem)sessionLog.push({cat:curItem.cat,type:curItem.type,ok,hint:hintUsed,q:curItem.q});
+  if(ok){const base=hintUsed?5:10;score++;streak++;xp+=base+Math.min(streak,5)*2;
+    if(streak>bestStreak){bestStreak=streak;if(streak>=4)toast("🏆 Nouveau record : "+streak+" !");}
+    save();
+    if(streak===3)toast("🔥 Série de 3 !");if(streak===5)toast("⚡ x5 !");if(streak===10)toast("🥋 x10 imbattable");
+  }else streak=0;
+  updateHud();
+}
+
+function renderStats(){
+  $("prog").style.width="100%";$("counter").textContent="📊 Ta progression";$("acc").textContent=`Record de série : ${bestStreak} 🔥`;
+  const cols={base:"#c3d0ea",cours:"#8fb6ff",recur:"#cbacff",comp:"#69e3a6",tab:"#8ff0c4",point:"#ffc873",malloc:"#ff96a0",fich:"#8fe3ff",struct:"#ffe082",debug:"#ffb09a",partiel:"#ffd96b"};
+  let rows="",totM=0,totT=0;
+  Object.keys(TAGN).forEach(cat=>{
+    const inCat=Q.filter(q=>q.cat===cat);
+    const mastered=inCat.filter(q=>seen.has(q.id)&&!wrong.has(q.id)).length;
+    const tot=inCat.length;totM+=mastered;totT+=tot;
+    const pct=tot?Math.round(mastered/tot*100):0;
+    rows+=`<div style="margin:10px 0"><div style="display:flex;justify-content:space-between;font-size:.86rem;margin-bottom:4px">
+      <span>${TAGN[cat]}</span><span class="small">${mastered}/${tot}${wrong.size&&inCat.some(q=>wrong.has(q.id))?` · ${inCat.filter(q=>wrong.has(q.id)).length} ❌`:""}</span></div>
+      <div class="bar"><div style="width:${pct}%;background:${cols[cat]}"></div></div></div>`;
+  });
+  const globalPct=totT?Math.round(totM/totT*100):0;
+  $("zone").innerHTML=`<div class="card">
+    <h3 style="margin:0 0 6px">🎯 Maîtrise globale : ${totM}/${totT} (${globalPct}%)</h3>
+    <p class="small">Une catégorie est "maîtrisée" quand tu as répondu juste à ses questions. Les ❌ sont à rejouer.</p>
+    ${rows}
+    <div style="text-align:center;margin-top:16px">
+      <button class="btn" onclick="curCat='review';start()">🔁 Rejouer mes erreurs (${wrong.size})</button>
+      <button class="btn ghost" onclick="curCat='exam';start()">⏱️ Examen blanc</button>
+    </div>
+    <div style="text-align:center;margin-top:8px">
+      <button class="btn ghost" onclick="exportProg()">📤 Exporter ma progression</button>
+      <button class="btn ghost" onclick="document.getElementById('imp').click()">📥 Importer</button>
+      <input type="file" id="imp" accept="application/json" style="display:none" onchange="importProg(this)">
+      <button class="btn ghost" onclick="if(confirm('Effacer toute ta progression ?')){localStorage.clear();xp=0;bestStreak=0;wrong=new Set();seen=new Set();start();}">🗑️ Réinitialiser</button>
+    </div>
+    <p class="small" style="text-align:center;margin-top:10px">📤 Exporter = sauve un fichier que tu peux reprendre sur un autre PC (📥 Importer).</p></div>`;
+}
+function renderFiches(){
+  $("prog").style.width="100%";$("counter").textContent="📑 Fiches";$("acc").textContent="Lis puis teste-toi";
+  let h="";FICHES.forEach(f=>h+=`<div class="fiche" style="border-left-color:${f.c}"><h3>${f.t}</h3>${f.h}</div>`);
+  h+=`<div class="card" style="text-align:center"><b>Prêt ?</b><br><button class="btn" onclick="curCat='all';start()">🎯 S'entraîner</button>
+      <button class="btn ghost" onclick="curCat='exam';start()">⏱️ Examen blanc</button></div>`;
+  $("zone").innerHTML=h;
+}
+function lintC(code){const w=[];
+  const ob=(code.match(/{/g)||[]).length,cb=(code.match(/}/g)||[]).length;if(ob!==cb)w.push(`Accolades : ${ob} { vs ${cb} }.`);
+  const op=(code.match(/\(/g)||[]).length,cp=(code.match(/\)/g)||[]).length;if(op!==cp)w.push(`Parenthèses : ${op} ( vs ${cp} ).`);
+  const conds=code.match(/\b(if|while)\s*\(([^)]*)\)/g)||[];
+  for(const seg of conds){const inner=seg.slice(seg.indexOf("(")+1,-1).replace(/[=!<>]=/g,"");if(/=/.test(inner)){w.push("'=' au lieu de '==' dans un if/while ?");break}}
+  if(/int\s+\w+\s*\([^)]*\)\s*{/.test(code)&&!/return/.test(code))w.push("Une fonction int doit avoir un 'return'.");
+  return w;
+}
+function render(){
+  updateHud();const z=$("zone");
+  if(idx>=list.length)return finish();
+  const it=list[idx];curItem=it;hintUsed=false;
+  const past=answers[idx];   // question déjà répondue dans cette session ?
+  let h=`<div class="card"><span class="tag ${it.cat}">${TAGN[it.cat]}${examMode?" · EXAM":""}</span>`;
+  h+=`<span class="src">${"✦ entraînement"}</span>`;
+  if(past)h+=`<span class="src">✔️ déjà répondu (${past.ok?'juste':'faux'})</span>`;
+  h+=`<p class="q">${esc(it.q)}</p>`;
+  if(it.code&&it.type!=="trous")h+=`<pre>${hl(it.code)}</pre>`;
+  if(it.type==="trous"){ h+=renderTrous(it,past); }
+  else if(it.type==="mcq"){
+    const order = past ? past.order : shuffle([...it.opts.keys()]);
+    it._order=order; it._cpos=order.indexOf(it.a);
+    h+=`<div class="opts">`;
+    order.forEach((orig,p)=>{
+      let cls="opt";
+      if(past){cls+=" disabled";if(p===it._cpos)cls+=" correct";else if(p===past.pickedPos)cls+=" wrong";}
+      h+=`<div class="${cls}" data-i="${p}" data-k="${"ABCD"[p]}">${esc(it.opts[orig])}</div>`;
+    });
+    h+=`</div>`;
+  }
+  else if(it.type==="fill")h+=`<input class="fill" id="fill" placeholder="ta réponse… (Entrée = valider)" autocomplete="off"${past?` value="${esc(past.val).replace(/"/g,'&quot;')}" disabled`:''}>`;
+  else if(it.type==="code")h+=`<textarea class="code" id="code" placeholder="écris ton code C ici…" spellcheck="false"${past?' disabled':''}>${past?esc(past.code):''}</textarea>`;
+  h+=`<div>`;
+  if(it.type!=="mcq"&&!past)h+=`<button class="btn" id="go">${it.type==="code"?"Analyser mon code":"Valider"}</button>`;
+  if(it.hint&&!examMode&&!past)h+=`<button class="btn hint" id="hintBtn">💡 Indice</button>`;
+  if(it.type==="code"&&it.skel&&!examMode&&!past)h+=`<button class="btn skel" id="skelBtn">🪜 Voir le squelette</button>`;
+  h+=`</div><div class="hintbox" id="hintbox">💡 ${esc(it.hint||"")}</div>`;
+  if(it.type==="code"&&it.skel&&!past)h+=`<div class="skelbox" id="skelbox"><b>🪜 La structure à remplir :</b><pre>${hl(it.skel)}</pre></div>`;
+  h+=`<div class="feedback" id="fb"></div>`;
+  h+=`<div class="nav">`;
+  h+= idx>0?`<button class="btn ghost" id="prev">← Précédent</button>`:`<span></span>`;
+  h+= `<button class="btn ghost" id="next" style="display:${past?'inline-block':'none'}">${idx>=list.length-1?'Terminer ✓':'Suivant →'}</button>`;
+  h+=`</div></div>`;
+  z.innerHTML=h;
+  if(past){const fb=$("fb");fb.className="feedback "+past.fbClass;fb.innerHTML=past.fbHtml;fb.style.display="block";}
+  wire(it,past);
+}
+function wire(it,past){
+  const fb=$("fb"),next=$("next"),prev=$("prev");
+  if(next)next.onclick=()=>{idx++;render()};
+  if(prev)prev.onclick=()=>{idx--;render()};
+  const show=()=>{if(next)next.style.display="inline-block"};
+  if(past)return;   // déjà répondu → seule la navigation est active
+  if(it.hint&&!examMode){const hb=$("hintBtn");if(hb)hb.onclick=()=>{$("hintbox").style.display="block";hintUsed=true;hb.disabled=true}}
+  if(it.type==="code"&&it.skel&&!examMode){const sb=$("skelBtn");if(sb)sb.onclick=()=>{$("skelbox").style.display="block";hintUsed=true;sb.disabled=true}}
+  if(it.type==="mcq"){
+    document.querySelectorAll(".opt").forEach(el=>el.onclick=()=>{
+      if(el.classList.contains("disabled"))return;
+      const i=+el.dataset.i;document.querySelectorAll(".opt").forEach(o=>o.classList.add("disabled"));
+      const ok=i===it._cpos;gain(ok);let fbClass,fbHtml;
+      if(ok){el.classList.add("correct");fbClass="ok";fbHtml="✅ Correct !"+detailBox(it);}
+      else{el.classList.add("wrong");document.querySelector(`.opt[data-i="${it._cpos}"]`).classList.add("correct");fbClass="no";fbHtml=`❌ Faux — la bonne réponse (en vert) : <b>${esc(it.opts[it.a])}</b>`+detailBox(it);}
+      fb.className="feedback "+fbClass;fb.innerHTML=fbHtml;fb.style.display="block";
+      answers[idx]={done:true,ok,order:it._order,pickedPos:i,fbClass,fbHtml};show();
+    });
+  }
+  else if(it.type==="fill"){
+    const inp=$("fill");
+    const norm=s=>(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/\s+/g," ").trim();
+    const val=()=>{const v=norm(inp.value);let ok=false,extra="";
+      if(it.concepts){const found=[],miss=[];
+        it.concepts.forEach(c=>{(c.keys.some(k=>v.includes(norm(k)))?found:miss).push(c.label)});
+        const r=found.length/it.concepts.length;ok=r>=0.6;
+        if(ok&&r<1)extra=`\n\n🟡 L'essentiel y est (${found.length}/${it.concepts.length}). Manquait : ${miss.join(", ")}`;
+        if(!ok)extra=`\n\nTrouvé : ${found.length?found.join(", "):"rien"} — manquait : ${miss.join(", ")}`;
+      }else{const vv=v.replace(/[; ]/g,"");ok=it.accept.some(a=>{const n=norm(a).replace(/[; ]/g,"");return n===vv||(vv.length>2&&(n.includes(vv)||vv.includes(n)))})}
+      gain(ok);let fbClass,fbHtml;
+      if(ok){fbClass="ok";fbHtml=(extra?"🟢 Validé — t'as l'idée !":"✅ Bien vu !")+"\n\nRéponse type : "+it.model+extra+detailBox(it);}
+      else{fbClass="no";fbHtml="❌ Pas tout à fait.\n\n👉 Attendu : "+it.model+extra+detailBox(it);}
+      fb.className="feedback "+fbClass;fb.innerHTML=fbHtml;fb.style.display="block";inp.disabled=true;$("go").disabled=true;
+      answers[idx]={done:true,ok,val:inp.value,fbClass,fbHtml};show();};
+    $("go").onclick=val;inp.addEventListener("keydown",e=>{if(e.key==="Enter"&&!inp.disabled)val()});inp.focus();
+  }
+  else if(it.type==="code"){
+    $("go").onclick=()=>{const raw=$("code").value,flat=raw.replace(/\s+/g," ");
+      const results=it.criteria.map(c=>({label:c.label,ok:c.re.test(flat)||c.re.test(raw)}));
+      const hits=results.filter(r=>r.ok).length,ratio=hits/results.length,ok=ratio>=0.75;gain(ok);
+      const head=ratio>=0.99?"🔥 Parfait — tout y est !":ratio>=0.75?"💪 Très bon — un détail à voir.":ratio>=0.4?"🟡 En partie bon — vois les ✗.":"🔧 À retravailler.";
+      let an=`<div class="analysis"><b>🔍 Analyse de ton code :</b>`;
+      results.forEach(r=>an+=`<div class="crit ${r.ok?'ok':'ko'}"><span class="ic">${r.ok?'✓':'✗'}</span><span>${r.ok?'':'<b>MANQUE → </b>'}${esc(r.label)}</span></div>`);an+=`</div>`;
+      const w=lintC(raw);const lint=w.length?`<div class="lint">⚠️ Vérifie aussi :<br>• ${w.map(esc).join("<br>• ")}</div>`:"";
+      const fbHtml=`${head}${an}${lint}${detailBox(it)}\n📋 CORRIGÉ :\n<pre>${hl(it.model)}</pre><span class="small">💡 Compare bien ton code au corrigé ci-dessus.</span>`;
+      fb.className="feedback info";fb.innerHTML=fbHtml;fb.style.display="block";$("go").disabled=true;
+      answers[idx]={done:true,ok,code:raw,fbClass:"info",fbHtml};show();};
+    $("code").focus();
+  }
+  else if(it.type==="trous"){
+    const norm=s=>(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/\s+/g," ").trim();
+    $("go").onclick=()=>{
+      const inputs=[...document.querySelectorAll(".bk")];
+      let okc=0; const corr=[]; const vals={};
+      inputs.forEach(inp=>{
+        const n=inp.dataset.n, acc=it.blanks[n]||[];
+        vals[n]=inp.value;
+        const v=norm(inp.value).replace(/[; ]/g,"");
+        const good=v!==""&&acc.some(a=>norm(a).replace(/[; ]/g,"")===v);
+        inp.classList.add(good?"bk-ok":"bk-no"); inp.disabled=true;
+        if(good)okc++; else corr.push(`trou ${n} = ${acc[0]}`);
+      });
+      const tot=inputs.length, ratio=tot?okc/tot:0, ok=ratio>=0.8;
+      gain(ok);
+      const fbClass = ok?"ok":(ratio>=0.4?"info":"no");
+      const fbHtml = `${ok?"✅":"🟡"} ${okc}/${tot} trous justes.`+(corr.length?`\n\nÀ corriger :\n• ${corr.join("\n• ")}`:`\n\nParfait, tout est bon ! 🔥`)+detailBox(it);
+      fb.className="feedback "+fbClass; fb.innerHTML=fbHtml; fb.style.display="block"; $("go").disabled=true;
+      answers[idx]={done:true,ok,vals,fbClass,fbHtml}; show();
+    };
+    const f=document.querySelector(".bk"); if(f)f.focus();
+  }
+}
+function buildReport(){
+  const tot=sessionLog.length,good=sessionLog.filter(x=>x.ok).length;
+  const byCat={},byType={};
+  sessionLog.forEach(x=>{
+    byCat[x.cat]=byCat[x.cat]||{ok:0,t:0};byCat[x.cat].t++;if(x.ok)byCat[x.cat].ok++;
+    byType[x.type]=byType[x.type]||{ok:0,t:0};byType[x.type].t++;if(x.ok)byType[x.type].ok++;});
+  const TL={mcq:"QCM",fill:"Compléter (trou)",code:"Écrire du code"};
+  let L=[`=== COMPTE-RENDU — Dojo Langage C ===`,
+    `Date : ${new Date().toLocaleString()}`,
+    `Mode : ${curCat}${examMode?" (examen blanc chrono /20)":""}`,
+    `SESSION : ${good}/${tot} (${tot?Math.round(good/tot*100):0}%)`,
+    ``,`-- Réussite par catégorie (session) --`];
+  for(const c in byCat)L.push(`- ${TAGN[c]||c} : ${byCat[c].ok}/${byCat[c].t}`);
+  L.push(``,`-- Réussite par TYPE de question --`);
+  for(const t in byType)L.push(`- ${TL[t]||t} : ${byType[t].ok}/${byType[t].t}`);
+  const miss=sessionLog.filter(x=>!x.ok);
+  if(miss.length){L.push(``,`-- Ratées cette session (${miss.length}) --`);
+    miss.forEach(m=>L.push(`- [${TAGN[m.cat]||m.cat} / ${TL[m.type]||m.type}] ${(m.q||"").replace(/\n/g," ").slice(0,95)}`));}
+  const hinted=sessionLog.filter(x=>x.hint).length;
+  if(hinted)L.push(``,`Indices utilisés : ${hinted}/${tot}`);
+  L.push(``,`=== PROGRESSION GLOBALE (toutes sessions) ===`);
+  const totM=Q.filter(q=>seen.has(q.id)&&!wrong.has(q.id)).length;
+  L.push(`Maîtrisées : ${totM}/${Q.length}  ·  Erreurs en attente : ${wrong.size}  ·  Record série : ${bestStreak}  ·  XP : ${xp}`);
+  L.push(`-- Maîtrise par catégorie (cumul) --`);
+  Object.keys(TAGN).forEach(c=>{const inc=Q.filter(q=>q.cat===c);const m=inc.filter(q=>seen.has(q.id)&&!wrong.has(q.id)).length;
+    const w=inc.filter(q=>wrong.has(q.id)).length;L.push(`- ${TAGN[c]} : ${m}/${inc.length}${w?` (${w} à revoir)`:""}`);});
+  const pw=Q.filter(q=>wrong.has(q.id));
+  if(pw.length){L.push(``,`-- Points faibles PERSISTANTS (encore ratés) --`);
+    pw.slice(0,15).forEach(q=>L.push(`- [${TAGN[q.cat]} / ${TL[q.type]||q.type}] ${(q.q||"").replace(/\n/g," ").slice(0,85)}`));}
+  L.push(``,`>> Bilan : catégories à retravailler en priorité.`);
+  return L.join("\n");
+}
+function reportBlock(){
+  const r=buildReport().replace(/&/g,"&amp;").replace(/</g,"&lt;");
+  return `<div style="margin-top:18px;text-align:left">
+    <b>📋 Compte-rendu de la session</b>
+    <textarea id="rep" readonly style="width:100%;height:150px;margin-top:8px;background:var(--code);color:#cfe0ff;border:1px solid var(--line);border-radius:10px;padding:10px;font-family:Consolas,monospace;font-size:.8rem">${r}</textarea>
+    <button class="btn" onclick="copyReport()">📋 Copier mon bilan</button>
+    <p class="small">Ton bilan des catégories à retravailler.</p></div>`;
+}
+function copyReport(){const t=$("rep");if(!t)return;t.select();
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t.value).then(()=>toast("📋 Copié !"),()=>{document.execCommand&&document.execCommand("copy");toast("📋 Copié !")});}
+  else{document.execCommand&&document.execCommand("copy");toast("📋 Copié !")}}
+function finish(){
+  stopExam();const pct=answered?Math.round(score/answered*100):0;
+  if(examMode||curCat==="exam"){
+    const note=Math.round(score/Math.max(answered,1)*20*10)/10;
+    let v=note>=16?"🏆 ENORME. Excellent niveau !":note>=12?"💪 Bien — encore un cran et c'est parfait.":note>=10?"🟡 Ça passe, mais on vise plus haut.":"🔧 On rebosse les fiches + catégories faibles.";
+    if(note>=12)confetti();
+    $("zone").innerHTML=`<div class="card done"><h2>${note} / 20</h2><p>${v}</p><p class="small">${score}/${answered} bonnes · examen blanc chronométré</p>
+      <button class="btn" onclick="curCat='exam';start()">↻ Refaire un examen</button>
+      <button class="btn ghost" onclick="curCat='review';start()">🔁 Revoir mes erreurs (${wrong.size})</button>
+      ${reportBlock()}</div>`;
+    $("counter").textContent="Examen terminé";$("acc").textContent="";$("prog").style.width="100%";return;
+  }
+  const msg=pct>=85?"🏆 MACHINE DE GUERRE.":pct>=65?"💪 Solide !":pct>=40?"🟡 Ça vient — refais un tour.":"🔧 On remet une couche.";
+  if(pct>=70)confetti();
+  $("zone").innerHTML=`<div class="card done"><h2>${score} / ${answered} · ${pct}%</h2><p>${msg}</p><p class="small">XP : ${xp} · Rang : ${rankFor(xp)}</p>
+    <button class="btn" onclick="start()">↻ Recommencer</button>
+    <button class="btn ghost" onclick="curCat='review';start()">🔁 Mes erreurs (${wrong.size})</button>
+    ${reportBlock()}</div>`;
+  $("prog").style.width="100%";$("counter").textContent="Terminé !";
+}
+function confetti(){const cv=$("cf"),ctx=cv.getContext("2d");cv.width=innerWidth;cv.height=innerHeight;
+  const cols=["#4d8dff","#2ad17e","#ffae3a","#b07cff","#46d6ff","#ffd34d","#ff5c6c"];
+  let P=[];for(let i=0;i<150;i++)P.push({x:Math.random()*cv.width,y:-20-Math.random()*cv.height*.5,s:5+Math.random()*7,c:cols[i%cols.length],v:2+Math.random()*3.5,a:Math.random()*6,va:(Math.random()-.5)*.4});
+  let t=0;(function loop(){t++;ctx.clearRect(0,0,cv.width,cv.height);
+    P.forEach(p=>{p.y+=p.v;p.x+=Math.sin(p.a)*1.2;p.a+=p.va;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.a);ctx.fillStyle=p.c;ctx.fillRect(-p.s/2,-p.s/2,p.s,p.s*.6);ctx.restore()});
+    if(t<175)requestAnimationFrame(loop);else ctx.clearRect(0,0,cv.width,cv.height)})();}
+addEventListener("resize",()=>{const cv=$("cf");cv.width=innerWidth;cv.height=innerHeight});
+
+/* raccourcis clavier */
+addEventListener("keydown",e=>{
+  const tag=(e.target.tagName||"").toLowerCase();
+  const inField=tag==="input"||tag==="textarea";
+  const next=$("next");
+  if(e.key==="Enter"&&next&&next.style.display!=="none"&&!inField){e.preventDefault();next.click();return;}
+  if(inField)return;
+  const opts=[...document.querySelectorAll(".opt:not(.disabled)")];
+  if(!opts.length)return;
+  let i=-1;
+  if(/^[1-4]$/.test(e.key))i=+e.key-1;
+  else{const k="abcd".indexOf(e.key.toLowerCase());if(k>=0)i=k;}
+  if(i>=0){const el=document.querySelector(`.opt[data-i="${i}"]`);if(el)el.click();}
+});
+
+$("theme").onclick=()=>{document.body.classList.toggle("light");const li=document.body.classList.contains("light");
+  $("theme").textContent=li?"☀️":"🌙";try{localStorage.setItem("dojoc_theme",li?"light":"dark")}catch(e){}};
+
+load();buildCats();start();
+</script>
+</body>
+</html>
